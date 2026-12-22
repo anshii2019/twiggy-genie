@@ -1,0 +1,17 @@
+node_modules/
+.next/
+out/
+.env*
+!.env.example
+.venv/
+*.db*
+*.log
+*.pdf
+__pycache__/
+.pytest_cache/
+tmp/
+*.tsbuildinfo
+.pg/
+next-env.d.ts
+.ruff_cache/
+Twiggy-Genie.zip
