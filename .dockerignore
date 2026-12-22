@@ -1,0 +1,11 @@
+*
+!*.py
+!requirements.txt
+!app/
+!public/
+!1797832421911-twiggy_genie_v1/
+!package*.json
+!tsconfig.json
+!next.config.mjs
+!tailwind.config.js
+!postcss.config.mjs

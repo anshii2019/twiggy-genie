@@ -1,0 +1,1 @@
+export default process.env.NODE_ENV==='production'?{output:'export',devIndicators:false}:{devIndicators:false, async rewrites(){return ['/api/:path*','/mcp'].map(source=>({source,destination:'http://127.0.0.1:8000'+source}))}}
