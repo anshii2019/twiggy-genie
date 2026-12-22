@@ -1,5 +1,9 @@
 # Twiggy Genie
 
+[Live app](https://twiggy-genie-1uro.onrender.com) · [API reference](https://twiggy-genie-1uro.onrender.com/docs) · [Health](https://twiggy-genie-1uro.onrender.com/api/health)
+
+Open the live app for an isolated guest session. Try “Spicy vegetarian dosa under ₹300 in 30 minutes, no peanuts” in Bengaluru. For remote MCP use `https://twiggy-genie-1uro.onrender.com/mcp` and create a bearer token at `POST /api/eval/token` on the same host. A free Render instance may take time to wake.
+
 Order from 120 restaurants and 3,000 dishes across six Indian cities. The same commerce functions power a chat app and a remote, authenticated MCP server. This is a simulation. No payments or real deliveries occur.
 
 See [Cloud setup and deployment](DEPLOY.md) for the Groq, Supabase and Render workflow.
@@ -38,7 +42,7 @@ Use .env.example as a reference. Never overwrite an existing .env containing dat
 |---|---|
 | DATABASE_URL | PostgreSQL connection URL, otherwise local SQLite |
 | SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY | Enable Supabase email/password authentication. Complete any required email verification before login. Without these, the server stores salted scrypt hashes locally. |
-| GROQ_API_KEY and GROQ_MODEL | Enable direct Groq function calling for meal planning. Chat text and recent history go to Groq when enabled. Missing keys or provider errors use the local rule-based planner. |
+| GROQ_API_KEY and GROQ_MODEL | Groq runs openai/gpt-oss-20b for meal planning. User text and recent user messages go to Groq. Saved addresses in assistant previews are excluded. Confirmations run in backend code. A local parser handles provider errors or quota limits. |
 | INPUT_PER_M and OUTPUT_PER_M | Optional USD prices per million model tokens for cost estimates |
 | PUBLIC_HOST | Exact remote domain or comma-separated domains for MCP host and origin checks, without scheme or trailing slash |
 
@@ -80,7 +84,7 @@ POST /api/tools/{name} accepts the same arguments as JSON. POST /api/chat takes 
 
 The first two commands use temporary SQLite databases. The last requires a live server. The local run passed nine pytest groups (including mocked provider checks) and the official Python MCP client checked all eight schemas and calls against PostgreSQL.
 
-[Full results](evaluation.json) cover all 40 supplied intents in local planner mode. **36/40 passed, with zero detected constraint violations.** There were 17 previews, 15 refusals or alternatives, seven clarification responses and one large-order warning. Mean initial chat request latency was 37.65 ms in-process, with 9.22 commerce calls on average and $0 provider cost. Timings exclude account setup, subsequent confirmation and network travel. The script verifies the cart before confirmation, then sends approval on eligible previews and checks order creation. It measures the first turn only for call, latency and cost metrics. These are local checks, not the organizer's hidden test scores.
+[Full results](evaluation.json) cover all 40 supplied intents with Groq (openai/gpt-oss-20b) and temporary SQLite. Cases 4 and 5 were retested after fixing clarification and quantity handling. All 40 recorded results include provider responses, with no local fallbacks. **36/40 passed, with zero detected constraint violations.** There were 17 previews, 15 refusals or alternatives, seven clarification responses and one large-order warning. Mean initial chat request latency was 37.65 ms in-process, with 9.22 commerce calls on average and $0 provider cost. Timings exclude account setup, subsequent confirmation and browser-to-server transit, but include model latency. The script verifies the cart before confirmation, then sends approval on eligible previews and checks order creation. It measures the first turn only for call, latency and cost metrics. These are local checks, not the organizer's hidden test scores.
 
 Cases 15 and 29 request chicken biryani in Delhi and Pune. Cases 20 and 34 request desserts in Mumbai and Hyderabad. The supplied catalogue has no matching dishes in those cities. The app suggests alternatives when available and waits for approval. These four cases remain unsuccessful under the strict evaluator. The large-order sample has no local match and tests the warning. The separate checkout test exercises a real high-value cart and two confirmations. The named injection-test restaurant is missing, so the guardrail suite separately verifies removal of all restaurant descriptions from the serving catalogue.
 
@@ -90,8 +94,6 @@ The included Dockerfile builds Next.js and serves its export with the Python API
 
 ## Feature status and AI usage
 
-Implemented M1–M6, streamed replies and traces, reorder memory, browser voice controls, common Hinglish requests, shared carts and meal suggestions by time of day. Speech hardware, live Groq, hosted Supabase and cloud deployment have not been verified. The local parser is limited to supported patterns. Addresses without coordinates use city-centre estimates. The supplied dataset is synthetic and allergy labels are not medical guarantees.
+Implemented M1–M6, streamed replies and traces, reorder memory, browser voice controls, common Hinglish requests, shared carts and meal suggestions by time of day. Verified a Groq preview, explicit confirmation, persisted cancellation in Supabase, all eight remote MCP tools and concurrent group additions on Render. Email confirmation with a real inbox and microphone playback remain untested. The local parser is limited to supported patterns. Addresses without coordinates use city-centre estimates. The supplied dataset is synthetic and allergy labels are not medical guarantees.
 
 Codex generated the implementation, test suite and documentation, ran local tests and reviewed the UI. The food category photographs were generated with OpenAI image generation. Data and test scenarios come from the provided Twiggy Genie v1 folder. No model was trained on the supplied records.
-
-

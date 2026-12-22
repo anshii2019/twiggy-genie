@@ -10,6 +10,19 @@ from pydantic import BaseModel, Field
 
 import commerce as c
 
+APPROVE = {
+    "yes",
+    "confirm",
+    "yes please",
+    "place order",
+    "confirm order",
+    "haan",
+    "haan karo",
+    "yes confirm",
+    "confirm again",
+}
+DECLINE = {"no", "nahi", "no thanks"}
+
 
 class Plan(BaseModel):
     dish: str = Field(
@@ -37,29 +50,39 @@ def groq(text, history):
         parameters=Plan.model_json_schema(),
     )
     try:
-        r = (
-            httpx.post(
+
+        def request(messages):
+            return httpx.post(
                 "https://api.groq.com/openai/v1/chat/completions",
                 timeout=10,
                 headers={"Authorization": "Bearer " + key},
                 json=dict(
-                    model=os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile"),
-                    messages=[
-                        {
-                            "role": "system",
-                            "content": "Parse English/Hinglish requests. Use only explicit constraints. Ask to clarify vague requests. Never assume approval.",
-                        },
-                        *history,
-                        {"role": "user", "content": text},
-                    ],
+                    model=os.getenv("GROQ_MODEL", "openai/gpt-oss-20b"),
+                    messages=messages,
                     tools=[dict(type="function", function=fn)],
                     tool_choice={"type": "function", "function": {"name": "plan_meal"}},
                     temperature=0,
                 ),
             )
-            .raise_for_status()
-            .json()
-        )
+
+        messages = [
+            {
+                "role": "system",
+                "content": "Parse English/Hinglish food orders. Use only explicit constraints. Set dish only for specific named dishes or dessert. Leave dish empty for diets, meals and cuisines. Recommend when a preference or budget is given. Clarify vague requests. Never assume approval.",
+            },
+            *history,
+            {"role": "user", "content": text},
+        ]
+        response = request(messages)
+        if (
+            response.status_code == 400
+            and response.json().get("error", {}).get("code") == "tool_use_failed"
+        ):
+            messages[0]["content"] = (
+                "Always call plan_meal. Never write prose. When information is missing, call plan_meal with action='clarify' and dish=''."
+            )
+            response = request(messages)
+        r = response.raise_for_status().json()
         return Plan.model_validate_json(
             r["choices"][0]["message"]["tool_calls"][0]["function"]["arguments"]
         ), r["usage"]
@@ -128,17 +151,7 @@ def respond(s, text, plan=None, usage=None):
 
     try:
         offer = s.pop("offer", None)
-        if t in (
-            "yes",
-            "confirm",
-            "yes please",
-            "place order",
-            "confirm order",
-            "haan",
-            "haan karo",
-            "yes confirm",
-            "confirm again",
-        ):
+        if t in APPROVE:
             a = s.get("preview")
             if offer and not a and s["cart"] == offer["cart"]:
                 s["filters"] = offer["filters"]
@@ -165,10 +178,12 @@ def respond(s, text, plan=None, usage=None):
                 + " min",
                 "placed",
             )
-        if t in ("no", "nahi", "no thanks"):
+        if t in DECLINE:
             s["preview"] = None
             return finish("Order paused. Your cart is saved.")
         s["preview"] = None
+        if re.match(r"^(order|add|get me)\s+\d+\s+[a-z]", t):
+            plan = plan.model_copy(update={"action": "recommend"})
         if plan.action == "clarify":
             return ask()
         if (
@@ -188,9 +203,8 @@ def respond(s, text, plan=None, usage=None):
                 order_id=oid,
             )
             return finish(f"{oid} · " + o["status"].replace("_", " ").title())
-        if (
-            t in ("cart", "view cart", "checkout", "preview order", "show cart")
-            or plan.action == "cart"
+        if t in ("cart", "view cart", "checkout", "preview order", "show cart") or (
+            plan.action == "cart" and not plan.dish
         ):
             return review()
         if "usual" in t or "reorder" in t:
@@ -342,7 +356,25 @@ def respond(s, text, plan=None, usage=None):
             and not (cuisine or restaurant or dessert or hot or mild)
             and plan.dish
         ):
-            keys = plan.dish.lower().split()
+            keys = [
+                w
+                for w in plan.dish.lower().split()
+                if w
+                not in {
+                    "food",
+                    "vegetarian",
+                    "veg",
+                    "jain",
+                    "meal",
+                    "lunch",
+                    "dinner",
+                    "breakfast",
+                    "light",
+                    "gluten",
+                    "free",
+                    "healthy",
+                }
+            ]
         if not (
             keys
             or cuisine

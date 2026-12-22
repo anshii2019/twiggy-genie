@@ -478,10 +478,15 @@ class Chat(BaseModel):
 def chat(data: Chat, authorization: str = Header(), stream: bool = False):
     key = bearer(authorization)
     with c.transaction(key) as s:
+        # Previous assistant previews contain the saved delivery address.
         history = [
-            {"role": x["role"], "content": x["content"]} for x in s["history"][-6:]
+            {"role": "user", "content": x["content"]}
+            for x in s["history"][-6:]
+            if x["role"] == "user"
         ]
-    if os.getenv("TWIGGY_CLOUD") == "1" and not provider_window.admit():
+    if data.text.lower().strip().rstrip("!.?") in agent.APPROVE | agent.DECLINE:
+        plan, usage = agent.Plan(), {}
+    elif os.getenv("TWIGGY_CLOUD") == "1" and not provider_window.admit():
         plan, usage = agent.Plan(), {"fallback": True, "reason": "provider_limit"}
     else:
         plan, usage = agent.groq(data.text, history)

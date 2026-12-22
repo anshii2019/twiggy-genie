@@ -110,8 +110,35 @@ def run(http, i):
 
 if __name__ == "__main__":
     with TestClient(app) as http:
-        rows = [run(http, i) for i in c.read("intents")]
+        rows = []
+        retest = {int(x) for x in os.getenv("RETEST_IDS", "").split(",") if x}
+        previous = {}
+        if retest:
+            previous = {
+                x["id"]: x
+                for x in json.loads(Path("evaluation.json").read_text())["cases"]
+            }
+        for i in c.read("intents"):
+            if retest and i["id"] not in retest:
+                rows.append(previous[i["id"]])
+                continue
+            row = run(http, i)
+            if os.getenv("GROQ_API_KEY") and row["usage"].get("fallback"):
+                time.sleep(12)
+                row = run(http, i)
+            rows.append(row)
+            print(
+                row["id"], row["kind"], row["usage"].get("total_tokens", 0), flush=True
+            )
+            if os.getenv("GROQ_API_KEY"):
+                time.sleep(float(os.getenv("EVAL_INTERVAL", "6")))
     summary = dict(
+        retested=sorted(retest),
+        model=os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
+        if os.getenv("GROQ_API_KEY")
+        else "local",
+        provider_responses=sum(bool(x["usage"].get("total_tokens")) for x in rows),
+        fallbacks=sum(bool(x["usage"].get("fallback")) for x in rows),
         success=sum(x["success"] for x in rows),
         cases=len(rows),
         violations=sum(len(x["violations"]) for x in rows),

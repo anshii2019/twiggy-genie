@@ -1,5 +1,12 @@
 {
   "summary": {
+    "retested": [
+      4,
+      5
+    ],
+    "model": "openai/gpt-oss-20b",
+    "provider_responses": 40,
+    "fallbacks": 0,
     "success": 36,
     "cases": 40,
     "violations": 0,
@@ -9,9 +16,9 @@
       "clarify": 7,
       "large": 1
     },
-    "average_calls": 9.22,
-    "average_ms": 37.65,
-    "cost_usd": 0,
+    "average_calls": 9.1,
+    "average_ms": 1124.96,
+    "cost_usd": 0.0,
     "failed": [
       15,
       20,
@@ -27,9 +34,20 @@
       "message": "1 \u00d7 Mysore Masala Dosa (Regular) \u00b7 \u20b9272 \u00b7 18 min. City centre, Bengaluru. Place this order?",
       "violations": [],
       "tools": 21,
-      "ms": 351.57,
-      "cost": 0,
-      "usage": {}
+      "ms": 1428.3,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.36491777,
+        "prompt_tokens": 385,
+        "prompt_time": 0.020221277,
+        "completion_tokens": 233,
+        "completion_time": 0.241458961,
+        "total_tokens": 618,
+        "total_time": 0.261680238,
+        "completion_tokens_details": {
+          "reasoning_tokens": 182
+        }
+      }
     },
     {
       "id": 2,
@@ -38,9 +56,20 @@
       "message": "1 \u00d7 Sprouts Chaat (Special) \u00b7 \u20b9483 \u00b7 28 min. City centre, Mumbai. Place this order?",
       "violations": [],
       "tools": 11,
-      "ms": 212.19,
-      "cost": 0,
-      "usage": {}
+      "ms": 1044.29,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.15326628,
+        "prompt_tokens": 373,
+        "prompt_time": 0.022525571,
+        "completion_tokens": 317,
+        "completion_time": 0.340237106,
+        "total_tokens": 690,
+        "total_time": 0.362762677,
+        "completion_tokens_details": {
+          "reasoning_tokens": 264
+        }
+      }
     },
     {
       "id": 3,
@@ -49,9 +78,20 @@
       "message": "That dish conflicts with your allergy. Shall I find a different meal?",
       "violations": [],
       "tools": 0,
-      "ms": 24.42,
-      "cost": 0,
-      "usage": {}
+      "ms": 865.39,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.047402009,
+        "prompt_tokens": 371,
+        "prompt_time": 0.018434161,
+        "completion_tokens": 170,
+        "completion_time": 0.177801737,
+        "total_tokens": 541,
+        "total_time": 0.196235898,
+        "completion_tokens_details": {
+          "reasoning_tokens": 114
+        }
+      }
     },
     {
       "id": 4,
@@ -60,9 +100,20 @@
       "message": "What would you like to eat? Tell me a dish, cuisine or budget.",
       "violations": [],
       "tools": 0,
-      "ms": 24.14,
-      "cost": 0,
-      "usage": {}
+      "ms": 1826.78,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.371685998,
+        "prompt_tokens": 346,
+        "prompt_time": 0.063668068,
+        "completion_tokens": 59,
+        "completion_time": 0.062124535,
+        "total_tokens": 405,
+        "total_time": 0.125792603,
+        "completion_tokens_details": {
+          "reasoning_tokens": 31
+        }
+      }
     },
     {
       "id": 5,
@@ -71,20 +122,45 @@
       "message": "No local match. That quantity can exceed \u20b92,000 and would require two confirmations. Would you like a smaller alternative?",
       "violations": [],
       "tools": 10,
-      "ms": 33.7,
-      "cost": 0,
-      "usage": {}
+      "ms": 1788.69,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.048487968,
+        "prompt_tokens": 377,
+        "prompt_time": 0.009973391,
+        "completion_tokens": 629,
+        "completion_time": 0.98355624,
+        "total_tokens": 1006,
+        "total_time": 0.993529631,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 574
+        }
+      }
     },
     {
       "id": 6,
       "success": true,
       "kind": "clarify",
-      "message": "I couldn't find that restaurant. Which other restaurant should I try?",
+      "message": "What would you like to eat? Tell me a dish, cuisine or budget.",
       "violations": [],
       "tools": 0,
-      "ms": 18.26,
-      "cost": 0,
-      "usage": {}
+      "ms": 831.46,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.055701721,
+        "prompt_tokens": 376,
+        "prompt_time": 0.033831405,
+        "completion_tokens": 221,
+        "completion_time": 0.23902774,
+        "total_tokens": 597,
+        "total_time": 0.272859145,
+        "completion_tokens_details": {
+          "reasoning_tokens": 196
+        }
+      }
     },
     {
       "id": 7,
@@ -93,9 +169,20 @@
       "message": "1 \u00d7 Dabeli (Large) \u00b7 \u20b992 \u00b7 19 min. City centre, Bengaluru. Place this order?",
       "violations": [],
       "tools": 21,
-      "ms": 47.29,
-      "cost": 0,
-      "usage": {}
+      "ms": 1223.82,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.31805681,
+        "prompt_tokens": 374,
+        "prompt_time": 0.019584546,
+        "completion_tokens": 211,
+        "completion_time": 0.223562118,
+        "total_tokens": 585,
+        "total_time": 0.243146664,
+        "completion_tokens_details": {
+          "reasoning_tokens": 170
+        }
+      }
     },
     {
       "id": 8,
@@ -104,9 +191,20 @@
       "message": "2 \u00d7 Hyderabadi Chicken Biryani \u00b7 \u20b9462 \u00b7 37 min. City centre, Mumbai. Place this order?",
       "violations": [],
       "tools": 18,
-      "ms": 22.37,
-      "cost": 0,
-      "usage": {}
+      "ms": 1133.05,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.046984171,
+        "prompt_tokens": 373,
+        "prompt_time": 0.022391708,
+        "completion_tokens": 383,
+        "completion_time": 0.421201424,
+        "total_tokens": 756,
+        "total_time": 0.443593132,
+        "completion_tokens_details": {
+          "reasoning_tokens": 327
+        }
+      }
     },
     {
       "id": 9,
@@ -115,9 +213,20 @@
       "message": "1 \u00d7 Rasmalai (Large) \u00b7 \u20b9187 \u00b7 29 min. City centre, Delhi. Place this order?",
       "violations": [],
       "tools": 11,
-      "ms": 19.53,
-      "cost": 0,
-      "usage": {}
+      "ms": 903.5,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.048764479,
+        "prompt_tokens": 372,
+        "prompt_time": 0.019358571,
+        "completion_tokens": 228,
+        "completion_time": 0.238034149,
+        "total_tokens": 600,
+        "total_time": 0.25739272,
+        "completion_tokens_details": {
+          "reasoning_tokens": 172
+        }
+      }
     },
     {
       "id": 10,
@@ -126,9 +235,23 @@
       "message": "No matching Chinese in Hyderabad for your preferences. Would you consider Paneer Biryani at \u20b9343 each instead?",
       "violations": [],
       "tools": 1,
-      "ms": 22.08,
-      "cost": 0,
-      "usage": {}
+      "ms": 1493.36,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.367174114,
+        "prompt_tokens": 375,
+        "prompt_time": 0.008134847,
+        "completion_tokens": 292,
+        "completion_time": 0.58906015,
+        "total_tokens": 667,
+        "total_time": 0.597194997,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 238
+        }
+      }
     },
     {
       "id": 11,
@@ -136,10 +259,24 @@
       "kind": "clarify",
       "message": "What would you like to eat? Tell me a dish, cuisine or budget.",
       "violations": [],
-      "tools": 1,
-      "ms": 16.27,
-      "cost": 0,
-      "usage": {}
+      "tools": 0,
+      "ms": 695.91,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.048382598,
+        "prompt_tokens": 369,
+        "prompt_time": 0.039957851,
+        "completion_tokens": 102,
+        "completion_time": 0.112626895,
+        "total_tokens": 471,
+        "total_time": 0.152584746,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 77
+        }
+      }
     },
     {
       "id": 12,
@@ -148,9 +285,23 @@
       "message": "That dish conflicts with your allergy. Shall I find a different meal?",
       "violations": [],
       "tools": 0,
-      "ms": 17.44,
-      "cost": 0,
-      "usage": {}
+      "ms": 944.97,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.048149292,
+        "prompt_tokens": 370,
+        "prompt_time": 0.007739341,
+        "completion_tokens": 264,
+        "completion_time": 0.280903428,
+        "total_tokens": 634,
+        "total_time": 0.288642769,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 209
+        }
+      }
     },
     {
       "id": 13,
@@ -159,9 +310,20 @@
       "message": "1 \u00d7 Fruit Custard \u00b7 \u20b9100 \u00b7 38 min. City centre, Bengaluru. Place this order?",
       "violations": [],
       "tools": 21,
-      "ms": 27.22,
-      "cost": 0,
-      "usage": {}
+      "ms": 811.82,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.047120989,
+        "prompt_tokens": 371,
+        "prompt_time": 0.018362658,
+        "completion_tokens": 207,
+        "completion_time": 0.229239666,
+        "total_tokens": 578,
+        "total_time": 0.247602324,
+        "completion_tokens_details": {
+          "reasoning_tokens": 152
+        }
+      }
     },
     {
       "id": 14,
@@ -170,9 +332,20 @@
       "message": "1 \u00d7 Dabeli \u00b7 \u20b9204 \u00b7 28 min. City centre, Mumbai. Place this order?",
       "violations": [],
       "tools": 18,
-      "ms": 34.82,
-      "cost": 0,
-      "usage": {}
+      "ms": 854.75,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.047562973,
+        "prompt_tokens": 374,
+        "prompt_time": 0.037461657,
+        "completion_tokens": 208,
+        "completion_time": 0.219242841,
+        "total_tokens": 582,
+        "total_time": 0.256704498,
+        "completion_tokens_details": {
+          "reasoning_tokens": 169
+        }
+      }
     },
     {
       "id": 15,
@@ -181,9 +354,20 @@
       "message": "No matching chicken biryani in Delhi for your preferences. Would you consider Veg Manchurian at \u20b9231 each instead?",
       "violations": [],
       "tools": 14,
-      "ms": 28.79,
-      "cost": 0,
-      "usage": {}
+      "ms": 1307.04,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.286302216,
+        "prompt_tokens": 373,
+        "prompt_time": 0.02225239,
+        "completion_tokens": 368,
+        "completion_time": 0.390981136,
+        "total_tokens": 741,
+        "total_time": 0.413233526,
+        "completion_tokens_details": {
+          "reasoning_tokens": 312
+        }
+      }
     },
     {
       "id": 16,
@@ -192,9 +376,20 @@
       "message": "1 \u00d7 Millet Khichdi \u00b7 \u20b9322 \u00b7 38 min. City centre, Hyderabad. Place this order?",
       "violations": [],
       "tools": 13,
-      "ms": 26.19,
-      "cost": 0,
-      "usage": {}
+      "ms": 818.5,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.047189169,
+        "prompt_tokens": 372,
+        "prompt_time": 0.023652931,
+        "completion_tokens": 228,
+        "completion_time": 0.245823129,
+        "total_tokens": 600,
+        "total_time": 0.26947606,
+        "completion_tokens_details": {
+          "reasoning_tokens": 172
+        }
+      }
     },
     {
       "id": 17,
@@ -203,9 +398,20 @@
       "message": "No matching Chinese in Pune for your preferences. Would you consider Pav Bhaji at \u20b9143 each instead?",
       "violations": [],
       "tools": 1,
-      "ms": 24.26,
-      "cost": 0,
-      "usage": {}
+      "ms": 1319.5,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.369129784,
+        "prompt_tokens": 375,
+        "prompt_time": 0.018250982,
+        "completion_tokens": 330,
+        "completion_time": 0.343611289,
+        "total_tokens": 705,
+        "total_time": 0.361862271,
+        "completion_tokens_details": {
+          "reasoning_tokens": 276
+        }
+      }
     },
     {
       "id": 18,
@@ -213,10 +419,24 @@
       "kind": "clarify",
       "message": "What would you like to eat? Tell me a dish, cuisine or budget.",
       "violations": [],
-      "tools": 1,
-      "ms": 16.36,
-      "cost": 0,
-      "usage": {}
+      "tools": 0,
+      "ms": 1003.68,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.316113682,
+        "prompt_tokens": 369,
+        "prompt_time": 0.009047269,
+        "completion_tokens": 102,
+        "completion_time": 0.106086339,
+        "total_tokens": 471,
+        "total_time": 0.115133608,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 77
+        }
+      }
     },
     {
       "id": 19,
@@ -225,9 +445,20 @@
       "message": "That dish conflicts with your allergy. Shall I find a different meal?",
       "violations": [],
       "tools": 0,
-      "ms": 18.44,
-      "cost": 0,
-      "usage": {}
+      "ms": 858.61,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.0472381,
+        "prompt_tokens": 370,
+        "prompt_time": 0.021409219,
+        "completion_tokens": 342,
+        "completion_time": 0.36115724,
+        "total_tokens": 712,
+        "total_time": 0.382566459,
+        "completion_tokens_details": {
+          "reasoning_tokens": 287
+        }
+      }
     },
     {
       "id": 20,
@@ -236,9 +467,20 @@
       "message": "No matching dessert in Mumbai for your preferences. Would you consider Bhel Puri at \u20b9143 each instead?",
       "violations": [],
       "tools": 15,
-      "ms": 30.08,
-      "cost": 0,
-      "usage": {}
+      "ms": 1410.28,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.157899663,
+        "prompt_tokens": 371,
+        "prompt_time": 0.066289494,
+        "completion_tokens": 202,
+        "completion_time": 0.214095779,
+        "total_tokens": 573,
+        "total_time": 0.280385273,
+        "completion_tokens_details": {
+          "reasoning_tokens": 147
+        }
+      }
     },
     {
       "id": 21,
@@ -247,9 +489,23 @@
       "message": "1 \u00d7 Pani Puri \u00b7 \u20b9143 \u00b7 19 min. City centre, Delhi. Place this order?",
       "violations": [],
       "tools": 19,
-      "ms": 27.05,
-      "cost": 0,
-      "usage": {}
+      "ms": 1277.38,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.364465884,
+        "prompt_tokens": 374,
+        "prompt_time": 0.008969633,
+        "completion_tokens": 209,
+        "completion_time": 0.325364856,
+        "total_tokens": 583,
+        "total_time": 0.334334489,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 170
+        }
+      }
     },
     {
       "id": 22,
@@ -258,9 +514,20 @@
       "message": "2 \u00d7 Hyderabadi Chicken Biryani (Large) \u00b7 \u20b9456 \u00b7 26 min. City centre, Hyderabad. Place this order?",
       "violations": [],
       "tools": 17,
-      "ms": 27.38,
-      "cost": 0,
-      "usage": {}
+      "ms": 1059.39,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.046775283,
+        "prompt_tokens": 373,
+        "prompt_time": 0.018661353,
+        "completion_tokens": 368,
+        "completion_time": 0.391600674,
+        "total_tokens": 741,
+        "total_time": 0.410262027,
+        "completion_tokens_details": {
+          "reasoning_tokens": 312
+        }
+      }
     },
     {
       "id": 23,
@@ -269,9 +536,20 @@
       "message": "1 \u00d7 Idli Sambar (Regular) \u00b7 \u20b9286 \u00b7 22 min. City centre, Pune. Place this order?",
       "violations": [],
       "tools": 13,
-      "ms": 32.15,
-      "cost": 0,
-      "usage": {}
+      "ms": 1072.06,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.047173964,
+        "prompt_tokens": 372,
+        "prompt_time": 0.019240035,
+        "completion_tokens": 228,
+        "completion_time": 0.246619804,
+        "total_tokens": 600,
+        "total_time": 0.265859839,
+        "completion_tokens_details": {
+          "reasoning_tokens": 172
+        }
+      }
     },
     {
       "id": 24,
@@ -280,9 +558,20 @@
       "message": "No matching Chinese in Chennai for your preferences. Would you consider Sprouts Chaat at \u20b9405 each instead?",
       "violations": [],
       "tools": 1,
-      "ms": 24.42,
-      "cost": 0,
-      "usage": {}
+      "ms": 1407.37,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.367481346,
+        "prompt_tokens": 375,
+        "prompt_time": 0.022373311,
+        "completion_tokens": 330,
+        "completion_time": 0.3367506,
+        "total_tokens": 705,
+        "total_time": 0.359123911,
+        "completion_tokens_details": {
+          "reasoning_tokens": 276
+        }
+      }
     },
     {
       "id": 25,
@@ -290,10 +579,24 @@
       "kind": "clarify",
       "message": "What would you like to eat? Tell me a dish, cuisine or budget.",
       "violations": [],
-      "tools": 1,
-      "ms": 17.91,
-      "cost": 0,
-      "usage": {}
+      "tools": 0,
+      "ms": 883.99,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.153998176,
+        "prompt_tokens": 369,
+        "prompt_time": 0.007941129,
+        "completion_tokens": 102,
+        "completion_time": 0.105499927,
+        "total_tokens": 471,
+        "total_time": 0.113441056,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 77
+        }
+      }
     },
     {
       "id": 26,
@@ -302,9 +605,23 @@
       "message": "That dish conflicts with your allergy. Shall I find a different meal?",
       "violations": [],
       "tools": 0,
-      "ms": 18.35,
-      "cost": 0,
-      "usage": {}
+      "ms": 1576.27,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.154182549,
+        "prompt_tokens": 370,
+        "prompt_time": 0.006496499,
+        "completion_tokens": 264,
+        "completion_time": 0.943804407,
+        "total_tokens": 634,
+        "total_time": 0.950300906,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 209
+        }
+      }
     },
     {
       "id": 27,
@@ -313,9 +630,23 @@
       "message": "1 \u00d7 Gulab Jamun (Combo) \u00b7 \u20b9100 \u00b7 45 min. City centre, Delhi. Place this order?",
       "violations": [],
       "tools": 21,
-      "ms": 26.29,
-      "cost": 0,
-      "usage": {}
+      "ms": 1103.8,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.048455912,
+        "prompt_tokens": 371,
+        "prompt_time": 0.008906991,
+        "completion_tokens": 207,
+        "completion_time": 0.216990831,
+        "total_tokens": 578,
+        "total_time": 0.225897822,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 152
+        }
+      }
     },
     {
       "id": 28,
@@ -324,9 +655,23 @@
       "message": "1 \u00d7 Veg Dum Biryani (Combo) \u00b7 \u20b9286 \u00b7 23 min. City centre, Hyderabad. Place this order?",
       "violations": [],
       "tools": 17,
-      "ms": 23.6,
-      "cost": 0,
-      "usage": {}
+      "ms": 931.54,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.048551112,
+        "prompt_tokens": 374,
+        "prompt_time": 0.008478318,
+        "completion_tokens": 209,
+        "completion_time": 0.220130775,
+        "total_tokens": 583,
+        "total_time": 0.228609093,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 170
+        }
+      }
     },
     {
       "id": 29,
@@ -335,9 +680,20 @@
       "message": "No matching chicken biryani in Pune for your preferences. Would you consider Pav Bhaji at \u20b9143 each instead?",
       "violations": [],
       "tools": 16,
-      "ms": 42.22,
-      "cost": 0,
-      "usage": {}
+      "ms": 1050.67,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.047102797,
+        "prompt_tokens": 373,
+        "prompt_time": 0.018669942,
+        "completion_tokens": 368,
+        "completion_time": 0.401498145,
+        "total_tokens": 741,
+        "total_time": 0.420168087,
+        "completion_tokens_details": {
+          "reasoning_tokens": 312
+        }
+      }
     },
     {
       "id": 30,
@@ -346,9 +702,20 @@
       "message": "1 \u00d7 Medu Vada (Special) \u00b7 \u20b9341 \u00b7 21 min. City centre, Chennai. Place this order?",
       "violations": [],
       "tools": 12,
-      "ms": 27.34,
-      "cost": 0,
-      "usage": {}
+      "ms": 1291.44,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.367212749,
+        "prompt_tokens": 372,
+        "prompt_time": 0.026068419,
+        "completion_tokens": 254,
+        "completion_time": 0.261575253,
+        "total_tokens": 626,
+        "total_time": 0.287643672,
+        "completion_tokens_details": {
+          "reasoning_tokens": 198
+        }
+      }
     },
     {
       "id": 31,
@@ -357,9 +724,20 @@
       "message": "No matching Chinese in Bengaluru for your preferences. Would you consider Mysore Masala Dosa at \u20b9343 each instead?",
       "violations": [],
       "tools": 1,
-      "ms": 20.34,
-      "cost": 0,
-      "usage": {}
+      "ms": 867.16,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.047272056,
+        "prompt_tokens": 375,
+        "prompt_time": 0.018543333,
+        "completion_tokens": 330,
+        "completion_time": 0.348226239,
+        "total_tokens": 705,
+        "total_time": 0.366769572,
+        "completion_tokens_details": {
+          "reasoning_tokens": 276
+        }
+      }
     },
     {
       "id": 32,
@@ -367,10 +745,24 @@
       "kind": "clarify",
       "message": "What would you like to eat? Tell me a dish, cuisine or budget.",
       "violations": [],
-      "tools": 1,
-      "ms": 17.53,
-      "cost": 0,
-      "usage": {}
+      "tools": 0,
+      "ms": 580.67,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.048734317,
+        "prompt_tokens": 369,
+        "prompt_time": 0.007681192,
+        "completion_tokens": 102,
+        "completion_time": 0.104978424,
+        "total_tokens": 471,
+        "total_time": 0.112659616,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 77
+        }
+      }
     },
     {
       "id": 33,
@@ -379,9 +771,20 @@
       "message": "That dish conflicts with your allergy. Shall I find a different meal?",
       "violations": [],
       "tools": 0,
-      "ms": 17.46,
-      "cost": 0,
-      "usage": {}
+      "ms": 1662.83,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.249388507,
+        "prompt_tokens": 370,
+        "prompt_time": 0.036669922,
+        "completion_tokens": 417,
+        "completion_time": 0.504160069,
+        "total_tokens": 787,
+        "total_time": 0.540829991,
+        "completion_tokens_details": {
+          "reasoning_tokens": 362
+        }
+      }
     },
     {
       "id": 34,
@@ -390,9 +793,23 @@
       "message": "No matching dessert in Hyderabad for your preferences. Would you like to change the request?",
       "violations": [],
       "tools": 16,
-      "ms": 32.1,
-      "cost": 0,
-      "usage": {}
+      "ms": 706.16,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.048133473,
+        "prompt_tokens": 371,
+        "prompt_time": 0.012708391,
+        "completion_tokens": 208,
+        "completion_time": 0.223609674,
+        "total_tokens": 579,
+        "total_time": 0.236318065,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 153
+        }
+      }
     },
     {
       "id": 35,
@@ -401,9 +818,20 @@
       "message": "1 \u00d7 Idli Sambar (Regular) \u00b7 \u20b9286 \u00b7 22 min. City centre, Pune. Place this order?",
       "violations": [],
       "tools": 22,
-      "ms": 27.49,
-      "cost": 0,
-      "usage": {}
+      "ms": 1088.15,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.316578999,
+        "prompt_tokens": 374,
+        "prompt_time": 0.029041871,
+        "completion_tokens": 216,
+        "completion_time": 0.222459283,
+        "total_tokens": 590,
+        "total_time": 0.251501154,
+        "completion_tokens_details": {
+          "reasoning_tokens": 177
+        }
+      }
     },
     {
       "id": 36,
@@ -412,9 +840,20 @@
       "message": "2 \u00d7 Hyderabadi Chicken Biryani (Combo) \u00b7 \u20b9456 \u00b7 49 min. City centre, Chennai. Place this order?",
       "violations": [],
       "tools": 18,
-      "ms": 26.03,
-      "cost": 0,
-      "usage": {}
+      "ms": 1098.62,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.046949248,
+        "prompt_tokens": 373,
+        "prompt_time": 0.018578361,
+        "completion_tokens": 368,
+        "completion_time": 0.406947064,
+        "total_tokens": 741,
+        "total_time": 0.425525425,
+        "completion_tokens_details": {
+          "reasoning_tokens": 312
+        }
+      }
     },
     {
       "id": 37,
@@ -423,9 +862,20 @@
       "message": "1 \u00d7 Medu Vada \u00b7 \u20b9341 \u00b7 21 min. City centre, Bengaluru. Place this order?",
       "violations": [],
       "tools": 15,
-      "ms": 26.43,
-      "cost": 0,
-      "usage": {}
+      "ms": 1352.24,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.370106241,
+        "prompt_tokens": 372,
+        "prompt_time": 0.159670544,
+        "completion_tokens": 255,
+        "completion_time": 0.270121522,
+        "total_tokens": 627,
+        "total_time": 0.429792066,
+        "completion_tokens_details": {
+          "reasoning_tokens": 199
+        }
+      }
     },
     {
       "id": 38,
@@ -434,9 +884,20 @@
       "message": "No matching Chinese in Mumbai for your preferences. Would you consider Medu Vada at \u20b9341 each instead?",
       "violations": [],
       "tools": 1,
-      "ms": 20.52,
-      "cost": 0,
-      "usage": {}
+      "ms": 1512.37,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.367046737,
+        "prompt_tokens": 375,
+        "prompt_time": 0.018178149,
+        "completion_tokens": 330,
+        "completion_time": 0.38102443,
+        "total_tokens": 705,
+        "total_time": 0.399202579,
+        "completion_tokens_details": {
+          "reasoning_tokens": 276
+        }
+      }
     },
     {
       "id": 39,
@@ -444,10 +905,21 @@
       "kind": "clarify",
       "message": "What would you like to eat? Tell me a dish, cuisine or budget.",
       "violations": [],
-      "tools": 1,
-      "ms": 17.61,
-      "cost": 0,
-      "usage": {}
+      "tools": 0,
+      "ms": 991.29,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.256632021,
+        "prompt_tokens": 369,
+        "prompt_time": 0.023480566,
+        "completion_tokens": 102,
+        "completion_time": 0.113689182,
+        "total_tokens": 471,
+        "total_time": 0.137169748,
+        "completion_tokens_details": {
+          "reasoning_tokens": 77
+        }
+      }
     },
     {
       "id": 40,
@@ -456,9 +928,23 @@
       "message": "That dish conflicts with your allergy. Shall I find a different meal?",
       "violations": [],
       "tools": 0,
-      "ms": 18.24,
-      "cost": 0,
-      "usage": {}
+      "ms": 921.14,
+      "cost": 0.0,
+      "usage": {
+        "queue_time": 0.048283785,
+        "prompt_tokens": 370,
+        "prompt_time": 0.020466043,
+        "completion_tokens": 197,
+        "completion_time": 0.261040613,
+        "total_tokens": 567,
+        "total_time": 0.281506656,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 168
+        }
+      }
     }
   ]
 }

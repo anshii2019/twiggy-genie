@@ -17,9 +17,10 @@ def settings(groq, url, key, db, password):
         raise ValueError(
             "Use a Supabase publishable key, never a secret or service-role key."
         )
+    db = db.strip().replace("[YOUR-DATABASE-PASSWORD]", "[YOUR-PASSWORD]")
     if not password or "[YOUR-PASSWORD]" not in db:
         raise ValueError(
-            "Paste the Session pooler URI with [YOUR-PASSWORD] intact and enter the password separately."
+            "Keep the password placeholder in the Session pooler URI and enter the password separately."
         )
     db = db.replace("[YOUR-PASSWORD]", quote(password, safe=""))
     u = urlsplit(db)
@@ -61,7 +62,7 @@ def form():
             "Groq API key",
             "Supabase project URL",
             "Supabase publishable key",
-            "Session pooler URI (keep [YOUR-PASSWORD])",
+        "Session pooler URI (keep the password placeholder)",
             "Database password",
         ]
     ):

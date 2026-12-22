@@ -1,5 +1,7 @@
 # Twiggy Genie cloud checklist
 
+The existing service uses direct Render configuration on the free plan. Manage its variables in Render, including GROQ_MODEL=openai/gpt-oss-20b, TWIGGY_CLOUD=1 and GROQ_REQUESTS_PER_MINUTE=8. The Blueprint below is an alternative for a fresh deployment. Do not create a second service for the existing app.
+
 ## 1. Prepare credentials
 
 Use a dedicated Supabase project. From Connect select the Session pooler URI on port 5432. Keep the [YOUR-PASSWORD] placeholder. Use the project URL and publishable key from the project settings. Enable email authentication. From the Groq Console create a project API key and configure spending and usage limits.
