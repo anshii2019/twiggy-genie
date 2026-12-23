@@ -62,6 +62,8 @@ type Order = Cart & {
 };
 type Message = { role: string; content: string; tools?: string[] };
 type State = {
+  contact?: string;
+  signed_in?: boolean;
   profile: Profile;
   history: Message[];
   catalog: Dish[];
@@ -70,7 +72,7 @@ type State = {
   share?: string;
   preview?: { confirmation_id: string; extra: boolean; expires: number };
 };
-const cities = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
+import { Delivery, cities } from "./delivery";
 const categories = [
   "All",
   "Biryani",
@@ -118,7 +120,8 @@ function Trace({ tools }: { tools?: string[] }) {
 export default function Home() {
   const [s, set] = useState<State>(),
     [tab, go] = useState("Genie"),
-    [modal, show] = useState(""),
+    [emailHint, hint] = useState(""),
+    [modal, setModal] = useState(""),
     [input, type] = useState(""),
     [busy, wait] = useState(false),
     [error, warn] = useState(""),
@@ -137,6 +140,10 @@ export default function Home() {
     key = useRef(""),
     link = useRef(""),
     lock = useRef(false);
+  function show(value: string) {
+    warn("");
+    setModal(value);
+  }
   async function api(
     path: string,
     body?: unknown,
@@ -164,18 +171,25 @@ export default function Home() {
     }
     return path.includes("stream=true") ? r : r.json();
   }
-  async function refresh() {
-    const state = await api("state" + link.current);
+  async function refresh(initial?: State) {
+    const state: State = initial ?? (await api("state" + link.current));
+    if (
+      state.signed_in &&
+      (state.profile.name === "Guest" || !state.profile.name.trim())
+    ) {
+      state.profile.name = state.contact?.split("@")[0].slice(0, 60) || "";
+    }
+    login(!!state.signed_in);
     set(state);
   }
-  async function run(fn: () => Promise<void>) {
+  async function run(fn: () => Promise<void>, reload = true) {
     if (lock.current) return;
     lock.current = true;
     wait(true);
     warn("");
     try {
       await fn();
-      await refresh();
+      if (reload) await refresh();
     } catch (e) {
       warn((e as Error).message);
     } finally {
@@ -188,6 +202,15 @@ export default function Home() {
     if (started.current) return;
     started.current = true;
     const id = new URLSearchParams(location.search).get("group");
+    const callback = new URLSearchParams(location.hash.slice(1));
+    if (!id && callback.has("access_token")) {
+      window.history.replaceState(
+        null,
+        "",
+        location.pathname + location.search,
+      );
+      show("Sign in");
+    }
     if (id) {
       link.current = "?share=" + encodeURIComponent(id);
       join(id);
@@ -205,16 +228,16 @@ export default function Home() {
       key.current = localStorage.getItem("twiggy") || "";
       if (key.current) {
         try {
-          await api("state");
-          login(!!localStorage.signed);
+          await refresh();
           return;
-        } catch {
-          localStorage.removeItem("signed");
+        } catch (err) {
+          if (localStorage.getItem("twiggy")) throw err;
         }
       }
       key.current = (await api("eval/token", {})).token;
       localStorage.twiggy = key.current;
-    });
+      await refresh();
+    }, false);
   }, []);
   useEffect(() => {
     if (
@@ -322,16 +345,43 @@ export default function Home() {
     go("Explore");
     show("");
   }
-  function auth(mode: string, email: string, password: string) {
+  async function logout() {
+    if (lock.current) return;
+    try {
+      await api("logout", {});
+      localStorage.removeItem("twiggy");
+      localStorage.removeItem("signed");
+      window.speechSynthesis?.cancel();
+      location.reload();
+    } catch (e) {
+      warn((e as Error).message);
+    }
+  }
+  function auth(
+    mode: string,
+    email: string,
+    password: string,
+    profile?: Partial<Profile>,
+  ) {
     run(async () => {
-      const result = await api("auth/" + mode, { email, password, profile: p });
+      const result = await api("auth/" + mode, { email, password, profile });
+      if (result.verify) {
+        hint(email);
+        show("Check your email");
+        return;
+      }
       key.current = result.token;
       localStorage.twiggy = result.token;
-      localStorage.signed = "yes";
-      login(true);
-      show("");
+      hint("");
+      const next = await api("state");
+      const incomplete =
+        next.profile.name === "Guest" || !next.profile.name.trim();
+      await refresh(next);
+      show(incomplete || mode === "signup" ? "Profile" : "");
+      if (!incomplete && mode !== "signup")
+        warn("Signed in as " + next.profile.name);
       go("Genie");
-    });
+    }, false);
   }
   const toast = error && (
     <button className="toast" onClick={() => warn("")}>
@@ -352,6 +402,38 @@ export default function Home() {
         )}
       </main>
     );
+  function saveProfile(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    if (!f.has("city")) return warn("Wait for location detection to finish.");
+    const address =
+      String(f.get("address") || "").trim() ||
+      (f.get("lat") ? "Current location" : "City centre");
+    const next = {
+      ...p,
+      ...Object.fromEntries(f),
+      address,
+      lat: f.get("lat") || null,
+      lng: f.get("lng") || null,
+      allergens: modal === "Profile" ? f.getAll("allergens") : p!.allergens,
+    };
+    if (modal === "Profile") {
+      const name = String(f.get("name") || "").trim();
+      if (logged && !name) return warn("Enter your name.");
+      next.name = name || "Guest";
+    }
+    if (next.city !== p!.city && count)
+      return warn(
+        "Your cart contains items from " +
+          p!.city +
+          ". Empty the cart before changing city.",
+      );
+    run(async () => {
+      await api("profile", next, "PUT");
+      show("");
+      warn(modal === "Profile" ? "Profile saved" : "Location saved");
+    });
+  }
   const preview =
     s.preview && s.preview.expires * 1000 > Date.now() ? s.preview : undefined;
   const bag = (
@@ -487,8 +569,9 @@ export default function Home() {
         </button>
         <button
           className="city"
+          aria-label={"Delivery location: " + p.city}
           disabled={!!group}
-          onClick={() => show("Profile")}
+          onClick={() => show("Delivery location")}
         >
           <MapPin size={17} />
           {p.city}
@@ -526,7 +609,11 @@ export default function Home() {
                 aria-label="Profile and preferences"
                 onClick={() => show("Profile")}
               >
-                <UserRound size={20} />
+                {logged && p.name ? (
+                  <b className="orange">{p.name[0].toUpperCase()}</b>
+                ) : (
+                  <UserRound size={20} />
+                )}
               </button>
               {!logged && (
                 <Button className="signin" onClick={() => show("Sign in")}>
@@ -816,121 +903,105 @@ export default function Home() {
         <aside>{bag}</aside>
       </main>
       {modal && (
-        <Modal title={modal} close={() => show("")}>
+        <Modal key={modal} title={modal} close={() => show("")}>
           {modal === "Cart" ? (
             bag
+          ) : modal === "Delivery location" ? (
+            <form onSubmit={saveProfile}>
+              <Delivery profile={p} />
+              <Button disabled={busy}>Save location</Button>
+            </form>
           ) : modal === "Profile" ? (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const f = new FormData(e.currentTarget);
-                run(async () => {
-                  await api(
-                    "profile",
-                    {
-                      ...Object.fromEntries(f),
-                      allergens: f.getAll("allergens"),
-                      lat: f.get("lat") || null,
-                      lng: f.get("lng") || null,
-                    },
-                    "PUT",
-                  );
-                  show("");
-                });
-              }}
-            >
-              <div className="grid grid-cols-2 gap-3">
-                <label>
-                  Name
-                  <input name="name" defaultValue={p.name} required />
-                </label>
-                <label>
-                  City
-                  <select name="city" defaultValue={p.city}>
-                    {cities.map((x) => (
-                      <option key={x}>{x}</option>
-                    ))}
-                  </select>
-                </label>
+            <>
+              <div className="accountbar">
+                {logged ? (
+                  <>
+                    <div className="min-w-0">
+                      <h4 className="truncate">{p.name}</h4>
+                      <p className="text-xs truncate">
+                        {s.contact || "Signed in"}
+                      </p>
+                    </div>
+                    <button
+                      className="orange font-bold shrink-0"
+                      onClick={logout}
+                    >
+                      Log out
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button onClick={() => show("Sign in")}>Sign in</button>
+                    <button
+                      className="orange font-bold"
+                      onClick={() => show("Create account")}
+                    >
+                      Create account
+                    </button>
+                  </>
+                )}
               </div>
-              <label>
-                Delivery address
-                <input name="address" required defaultValue={p.address} />
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                {(["lat", "lng"] as const).map((x) => (
-                  <label key={x}>
-                    {x === "lat" ? "Latitude" : "Longitude"}
-                    <input
-                      type="number"
-                      step="any"
-                      placeholder="City centre"
-                      name={x}
-                      defaultValue={p[x]}
-                    />
-                  </label>
-                ))}
-              </div>
-              <div className="grid grid-cols-2 gap-3">
+              <form onSubmit={saveProfile}>
                 <label>
-                  Diet
-                  <select name="diet" defaultValue={p.diet}>
-                    <option value="nonveg">All foods</option>
-                    <option value="veg">Vegetarian</option>
-                    <option value="jain">Jain</option>
-                    <option value="eggetarian">Eggetarian</option>
-                  </select>
-                </label>
-                <label>
-                  Budget (₹)
+                  Full name
                   <input
-                    name="budget"
-                    type="number"
-                    min={1}
-                    defaultValue={p.budget}
-                    required
+                    name="name"
+                    autoComplete="name"
+                    maxLength={60}
+                    required={logged}
+                    defaultValue={p.name === "Guest" ? "" : p.name}
+                    placeholder="Your name"
                   />
                 </label>
-              </div>
-              <h4>Avoid allergens</h4>
-              <div className="flex flex-wrap gap-3">
-                {[
-                  "peanut",
-                  "tree_nut",
-                  "dairy",
-                  "egg",
-                  "gluten",
-                  "shellfish",
-                  "soy",
-                ].map((x) => (
-                  <label className="check" key={x}>
-                    <input
-                      type="checkbox"
-                      name="allergens"
-                      value={x}
-                      defaultChecked={p.allergens.includes(x)}
-                    />
-                    {x.replace("_", " ")}
+                <Delivery profile={p} />
+                <div className="grid grid-cols-2 gap-3">
+                  <label>
+                    Diet
+                    <select name="diet" defaultValue={p.diet}>
+                      <option value="nonveg">All foods</option>
+                      <option value="veg">Vegetarian</option>
+                      <option value="jain">Jain</option>
+                      <option value="eggetarian">Eggetarian</option>
+                    </select>
                   </label>
-                ))}
-              </div>
-              <Button>Save preferences</Button>
-              <button
-                type="button"
-                onClick={() =>
-                  logged
-                    ? run(async () => {
-                        await api("logout", {});
-                        localStorage.removeItem("signed");
-                        localStorage.removeItem("twiggy");
-                        location.reload();
-                      })
-                    : show("Sign in")
-                }
-              >
-                {logged ? "Sign out" : "Sign in or create account"}
-              </button>
-            </form>
+                  <label>
+                    Budget (₹)
+                    <input
+                      name="budget"
+                      type="number"
+                      min={1}
+                      defaultValue={p.budget}
+                      required
+                    />
+                  </label>
+                </div>
+                <h4>Avoid allergens</h4>
+                <div className="flex flex-wrap gap-3">
+                  {[
+                    "peanut",
+                    "tree_nut",
+                    "dairy",
+                    "egg",
+                    "gluten",
+                    "shellfish",
+                    "soy",
+                  ].map((x) => (
+                    <label className="check" key={x}>
+                      <input
+                        type="checkbox"
+                        name="allergens"
+                        value={x}
+                        defaultChecked={p.allergens.includes(x)}
+                      />
+                      {x.replace("_", " ")}
+                    </label>
+                  ))}
+                </div>
+                <Button className="saveProfile" disabled={busy}>
+                  Save profile
+                </Button>
+              </form>
+            </>
           ) : modal === "Group order" ? (
             <div className="grid gap-4">
               <p>
@@ -993,27 +1064,74 @@ export default function Home() {
                 Start fresh
               </Button>
             </>
+          ) : modal === "Check your email" ? (
+            <div className="grid gap-4">
+              <p>
+                Open the confirmation link sent to <b>{emailHint}</b>. Then
+                return here to sign in. Check Spam if the email is missing.
+              </p>
+              <Button onClick={() => show("Sign in")}>
+                Continue to sign in
+              </Button>
+            </div>
           ) : (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 const f = new FormData(e.currentTarget);
+                const signup = modal === "Create account",
+                  name = String(f.get("name") || "").trim();
+                if (signup && !name) return warn("Enter your full name.");
                 auth(
-                  modal === "Sign in" ? "login" : "signup",
-                  String(f.get("email")),
+                  signup ? "signup" : "login",
+                  String(f.get("email")).trim(),
                   String(f.get("password")),
+                  signup ? { name, city: String(f.get("city")) } : undefined,
                 );
               }}
             >
-              <p>Switching accounts opens a separate cart.</p>
+              {modal === "Create account" ? (
+                <>
+                  <label>
+                    Full name
+                    <input
+                      autoComplete="name"
+                      required
+                      maxLength={60}
+                      name="name"
+                      placeholder="Your full name"
+                    />
+                  </label>
+                  <label>
+                    Delivery city
+                    <select name="city" defaultValue={p.city}>
+                      {cities.map((x) => (
+                        <option key={x}>{x}</option>
+                      ))}
+                    </select>
+                  </label>
+                </>
+              ) : (
+                <p>Sign in to open your saved profile and orders.</p>
+              )}
               <label>
                 Email
-                <input type="email" required name="email" />
+                <input
+                  type="email"
+                  autoComplete="email"
+                  required
+                  name="email"
+                  defaultValue={modal === "Sign in" ? emailHint : ""}
+                  placeholder="you@example.com"
+                />
               </label>
               <label>
                 Password
                 <input
                   type="password"
+                  autoComplete={
+                    modal === "Sign in" ? "current-password" : "new-password"
+                  }
                   name="password"
                   minLength={8}
                   required
@@ -1031,7 +1149,14 @@ export default function Home() {
               </button>
             </form>
           )}
-          {error && <p className="orange mt-3">{error}</p>}
+          {error && (
+            <p
+              role="alert"
+              className="orange mt-3 sticky bottom-0 bg-white py-2"
+            >
+              {error}
+            </p>
+          )}
         </Modal>
       )}
       {!modal && toast}

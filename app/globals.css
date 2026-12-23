@@ -812,3 +812,71 @@ input {
     left: 50%;
   }
 }
+.accountbar,
+.locate {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: #fff4ea;
+  font-size: 14px;
+}
+.accountbar {
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.locate {
+  color: #b43d12;
+  font-weight: 700;
+  justify-content: center;
+  border: 1px solid #ffdac6;
+}
+.modal .saveProfile {
+  position: sticky;
+  bottom: 0;
+  box-shadow: 0 10px 0 6px white;
+}
+@media (min-width: 701px) and (max-width: 1150px) {
+  header {
+    gap: 10px;
+  }
+  header .city {
+    display: flex;
+    padding: 8px;
+    font-size: 0;
+    gap: 0;
+  }
+  header .city svg:last-child {
+    display: none;
+  }
+  header nav {
+    position: static;
+    transform: none;
+    margin-left: auto;
+  }
+  header nav button {
+    padding: 9px;
+  }
+  header .brand {
+    font-size: 19px;
+  }
+}
+@media (max-width: 420px) {
+  header {
+    gap: 6px;
+    padding: 0 2%;
+  }
+  header .city {
+    display: flex;
+    padding: 6px;
+    font-size: 0;
+    gap: 0;
+  }
+  header .brand {
+    font-size: 17px;
+  }
+  .modal {
+    padding: 20px 16px;
+  }
+}

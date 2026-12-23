@@ -290,14 +290,20 @@ def issue(conn, uid):
     return {"token": key}
 
 
-def create(conn, profile, email=None, password=None):
+def create(conn, profile, email=None, password=None, contact=None):
     uid = c.token()
     conn.execute(
         c.users.insert().values(
             id=uid,
             email=email,
             password=password,
-            state=dict(profile=profile.model_dump(), cart={}, orders=[], history=[]),
+            state=dict(
+                profile=profile.model_dump(),
+                cart={},
+                orders=[],
+                history=[],
+                contact=contact,
+            ),
         )
     )
     return issue(conn, uid)
@@ -328,15 +334,20 @@ def password_hash(p, salt):
 @app.post("/api/auth/{mode}")
 def auth(mode: Literal["signup", "login"], data: Credentials):
     email = data.email.lower()
+    contact = email
+    initial = data.profile
     url = os.getenv("SUPABASE_URL")
     pwd = None
     if url:
         path = "signup" if mode == "signup" else "token?grant_type=password"
+        payload = {"email": email, "password": data.password}
+        if mode == "signup":
+            payload["data"] = {"full_name": initial.name.strip(), "city": initial.city}
         try:
             res = httpx.post(
                 url.rstrip("/") + "/auth/v1/" + path,
                 headers={"apikey": publishable_key()},
-                json={"email": email, "password": data.password},
+                json=payload,
                 timeout=12,
             )
         except httpx.HTTPError:
@@ -346,15 +357,30 @@ def auth(mode: Literal["signup", "login"], data: Credentials):
         c.require(
             res.is_success, "Authentication failed. Check your email and password."
         )
+        if mode == "signup" and not res.json().get("access_token"):
+            return {"verify": True, "detail": "Verify your email, then sign in."}
         c.require(res.json().get("access_token"), "Verify your email, then sign in.")
-        email = "supabase:" + res.json()["user"]["id"]
+        user = res.json()["user"]
+        email = "supabase:" + user["id"]
+        # Only use validated display fields as defaults. Identity comes from Auth.
+        meta = user.get("user_metadata") or {}
+        city = meta.get("city")
+        name = meta.get("full_name")
+        initial = c.Profile(
+            name=name.strip()[:60]
+            if isinstance(name, str) and name.strip()
+            else "Guest",
+            city=city if isinstance(city, str) and city in c.CITIES else "Bengaluru",
+        )
     elif mode == "signup":
         pwd = password_hash(data.password, secrets.token_hex(16))
     try:
         with c.db.begin() as conn:
-            row = conn.execute(select(c.users).where(c.users.c.email == email)).first()
+            row = conn.execute(
+                select(c.users).where(c.users.c.email == email).with_for_update()
+            ).first()
             if (url and not row) or mode == "signup" and not url:
-                return create(conn, data.profile, email, pwd)
+                return create(conn, initial, email, pwd, contact)
             c.require(
                 row
                 and (
@@ -366,6 +392,11 @@ def auth(mode: Literal["signup", "login"], data: Credentials):
                     )
                 ),
                 "Invalid email or password.",
+            )
+            conn.execute(
+                c.users.update()
+                .where(c.users.c.id == row.id)
+                .values(state={**row.state, "contact": contact})
             )
             return issue(conn, row.id)
     except IntegrityError:

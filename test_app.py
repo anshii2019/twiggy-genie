@@ -219,3 +219,45 @@ def test_cloud_adapters(http, monkeypatch):
         json={"text": "something tasty"},
     ).json()
     assert result["usage"]["total_tokens"] == 32 and "Dosa" in result["message"]
+
+
+def test_verified_profile_persists(http, monkeypatch):
+    import httpx
+
+    monkeypatch.setenv("SUPABASE_URL", "https://demo.supabase.co")
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test")
+    metadata = {}
+
+    def post(url, headers, json, timeout):
+        if url.endswith("signup"):
+            metadata.update(json["data"])
+            return httpx.Response(200, json={"id": "verified-profile"})
+        return httpx.Response(
+            200,
+            json={
+                "access_token": "ok",
+                "user": {"id": "verified-profile", "user_metadata": metadata},
+            },
+        )
+
+    monkeypatch.setattr(httpx, "post", post)
+    data = dict(email="profile@example.org", password=c.token())
+    result = http.post(
+        "/api/auth/signup", json={**data, "profile": {"name": "Asha", "city": "Delhi"}}
+    )
+    assert result.json()["verify"] and "token" not in result.json()
+
+    def login():
+        token = http.post("/api/auth/login", json=data).json()["token"]
+        return {"Authorization": "Bearer " + token}
+
+    headers = login()
+    state = http.get("/api/state", headers=headers).json()
+    assert state["signed_in"] and state["contact"] == data["email"]
+    profile = state["profile"]
+    assert profile["name"] == "Asha" and profile["city"] == "Delhi"
+    profile.update(name="Asha Rao", address="Sector 12", lat=28.6, lng=77.2, diet="veg")
+    assert http.put("/api/profile", headers=headers, json=profile).is_success
+    assert http.post("/api/logout", headers=headers).is_success
+    assert http.get("/api/state", headers=headers).status_code == 401
+    assert http.get("/api/state", headers=login()).json()["profile"] == profile

@@ -158,6 +158,7 @@ def transaction(key, share=None):
         ).one_or_none()
         require(row, "This group link is no longer valid.")
         s = row.state
+        s["signed_in"] = bool(row.email)
         if share:
             require(s.get("share_until", 0) > time.time(), "Group link expired.")
         yield s
