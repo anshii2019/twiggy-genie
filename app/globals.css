@@ -156,6 +156,24 @@ nav button {
   padding: 11px 23px;
   font-size: 14px;
 }
+.signout {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #a83512;
+  background: #fff4ea;
+  border-radius: 24px;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.signout:hover {
+  background: #ffe4d2;
+}
+.signout:disabled {
+  opacity: 0.55;
+}
 .shell {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(315px, 26vw, 395px);
@@ -878,5 +896,30 @@ input {
   }
   .modal {
     padding: 20px 16px;
+  }
+}
+@media (max-width: 540px), (min-width: 701px) and (max-width: 880px) {
+  header:has(.signout) {
+    gap: 5px;
+    padding: 0 2%;
+  }
+  .accountActions:has(.signout) {
+    gap: 5px;
+  }
+  .signout {
+    padding: 10px 8px;
+    font-size: 12px;
+  }
+  .signout svg {
+    display: none;
+  }
+}
+@media (max-width: 490px), (min-width: 701px) and (max-width: 800px) {
+  header:has(.signout) .brand {
+    font-size: 0;
+    letter-spacing: 0;
+  }
+  header:has(.signout) .brand span {
+    margin: 0;
   }
 }

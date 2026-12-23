@@ -7,6 +7,7 @@ import {
   MapPin,
   ChevronDown,
   Mic,
+  LogOut,
   Users,
   Plus,
   Minus,
@@ -366,13 +367,18 @@ export default function Home() {
   }
   async function logout() {
     if (lock.current) return;
+    lock.current = true;
+    wait(true);
+    turns.current.interrupt();
+    recognition.current?.abort();
     try {
       await api("logout", {});
       localStorage.removeItem("twiggy");
       localStorage.removeItem("signed");
-      window.speechSynthesis?.cancel();
       location.reload();
     } catch (e) {
+      lock.current = false;
+      wait(false);
       warn((e as Error).message);
     }
   }
@@ -614,7 +620,7 @@ export default function Home() {
             ))}
           </nav>
         )}
-        <div className="ml-auto flex gap-3 items-center">
+        <div className="accountActions ml-auto flex gap-3 items-center">
           <button className="mobileBag" onClick={() => show("Cart")}>
             <ShoppingBag size={20} />
             {count}
@@ -634,7 +640,12 @@ export default function Home() {
                   <UserRound size={20} />
                 )}
               </button>
-              {!logged && (
+              {logged ? (
+                <button className="signout" disabled={busy} onClick={logout}>
+                  <LogOut size={16} aria-hidden="true" />
+                  Sign out
+                </button>
+              ) : (
                 <Button className="signin" onClick={() => show("Sign in")}>
                   Sign in
                 </Button>
@@ -943,9 +954,10 @@ export default function Home() {
                     </div>
                     <button
                       className="orange font-bold shrink-0"
+                      disabled={busy}
                       onClick={logout}
                     >
-                      Log out
+                      Sign out
                     </button>
                   </>
                 ) : (
