@@ -31,6 +31,7 @@ import {
   Copy,
 } from "lucide-react";
 import { Genie, Button, Modal, Bag } from "./ui";
+import { VoiceTurns } from "./voice";
 type Dish = {
   id: string;
   name: string;
@@ -136,6 +137,8 @@ export default function Home() {
     [copied, copy] = useState(false),
     [hour, tick] = useState(12);
   const end = useRef<HTMLDivElement>(null),
+    turns = useRef(new VoiceTurns()),
+    recognition = useRef<any>(null),
     started = useRef(false),
     key = useRef(""),
     link = useRef(""),
@@ -285,6 +288,8 @@ export default function Home() {
     ) || "Surprise";
   function send(text: string) {
     if (!text.trim() || busy || group) return;
+    const turn = turns.current.interrupt();
+    recognition.current?.abort();
     type("");
     go("Genie");
     show("");
@@ -294,7 +299,8 @@ export default function Home() {
       stream([user, bot]);
       const r: Response = await api("chat?stream=true", { text });
       const reader = r.body!.pipeThrough(new TextDecoderStream()).getReader();
-      let buf = "";
+      let buf = "",
+        hinglish = false;
       while (true) {
         const chunk = await reader.read();
         if (chunk.done) break;
@@ -302,19 +308,22 @@ export default function Home() {
         buf = lines.pop()!;
         for (const line of lines) {
           const event = JSON.parse(line);
+          if (event.language === "hinglish") hinglish = true;
           if (event.word) bot.content += event.word;
           if (event.tool) bot.tools.push(event.tool);
         }
         stream([user, { ...bot }]);
       }
-      if (voice && window.speechSynthesis) {
-        const msg = new SpeechSynthesisUtterance(bot.content);
-        msg.lang = "en-IN";
-        speechSynthesis.speak(msg);
-      }
+      if (voice) turns.current.reply(turn, bot.content, hinglish);
     });
   }
   function dictate() {
+    turns.current.interrupt();
+    if (recognition.current) {
+      recognition.current.stop();
+      return;
+    }
+    warn("");
     const Speech =
       (window as any).SpeechRecognition ||
       (window as any).webkitSpeechRecognition;
@@ -325,10 +334,20 @@ export default function Home() {
     const a = new Speech();
     a.lang = "en-IN";
     a.onresult = (e: any) => type(e.results[0][0].transcript);
-    a.onerror = () => warn("Check microphone access and try again.");
-    a.onend = () => listen(false);
-    a.start();
-    listen(true);
+    a.onerror = (e: any) => {
+      if (e.error !== "aborted") warn("Check microphone access and try again.");
+    };
+    a.onend = () => {
+      recognition.current = null;
+      listen(false);
+    };
+    try {
+      a.start();
+      recognition.current = a;
+      listen(true);
+    } catch {
+      warn("Could not start the microphone. Please try again.");
+    }
   }
   function add(d: Dish, n?: number) {
     run(async () => {
@@ -753,7 +772,7 @@ export default function Home() {
                     aria-label="Speak replies"
                     className={voice ? "orange" : ""}
                     onClick={() => {
-                      if (voice) window.speechSynthesis?.cancel();
+                      if (voice) turns.current.interrupt();
                       speak(!voice);
                     }}
                   >
@@ -761,8 +780,8 @@ export default function Home() {
                   </button>
                   <button
                     type="button"
-                    title="Voice input"
-                    aria-label="Voice input"
+                    title={listening ? "Stop listening" : "Voice input"}
+                    aria-label={listening ? "Stop listening" : "Voice input"}
                     onClick={dictate}
                   >
                     {listening ? <AudioLines /> : <Mic />}

@@ -150,6 +150,26 @@ def test_conversation(http):
     assert not s["preview"]
 
 
+def test_hinglish_replies(http):
+    s = dict(profile=c.Profile().model_dump(), cart={}, orders=[])
+    assert (
+        "khaali"
+        in agent.respond(s, "mera cart dikhao", agent.Plan(action="cart"))["message"]
+    )
+    assert (
+        "nahi hai"
+        in agent.respond(s, "mujhe pizza chahiye", agent.Plan(dish="pizza"))["message"]
+    )
+    assert "sasta" in agent.respond(s, "dosa 10 ke andar")["message"]
+    result = agent.respond(s, "mujhe dosa chahiye")
+    assert result["language"] == "hinglish" and "minute mein hogi" in result["message"]
+    assert "rok diya" in agent.respond(s, "no")["message"]
+    assert "Order kar doon" in agent.respond(s, "cart")["message"]
+    assert "ho gaya" in agent.respond(s, "yes")["message"]
+    assert "ho gaya" in agent.respond(s, "mera order kahan hai")["message"]
+    assert agent.respond(s, "where is my order")["language"] == "english"
+
+
 def test_alternative_and_budget(http):
     s = dict(profile=c.Profile(city="Delhi").model_dump(), cart={}, orders=[])
     assert agent.respond(s, "chicken biryani for two")["kind"] == "refusal"

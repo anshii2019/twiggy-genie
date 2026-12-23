@@ -90,17 +90,36 @@ def groq(text, history):
         return Plan(), {"fallback": True}
 
 
+def use_hinglish(text, history):
+    if re.search(r"\b(in english|english mein|english me|english only)\b", text):
+        return False
+    if re.search(
+        r"[\u0900-\u097f]|\b(hinglish|hindi|mujhe|muje|mujko|mujhko|mere|mera|meri|mje|mjhe|mujhey|"
+        r"chahiye|chahie|chahiyeh|chiye|chaiye|chahiy[e]?|kuch|kch|koi|kro|karo|kar|kr|kardo|krdo|"
+        r"dikhao|dikha|batao|btao|bata|bina|haan|han|nahi|nhi|mat|hatao|hata|lagao|lao|bhejo|"
+        r"teekha|tikha|meetha|manga|mangwao|bhai|khana|khaana|bhookh|bhuk|do plate|ek|teen|"
+        r"kya|ky|kaisa|kaise|kahan|kaha|kab|kitna|kitne|hai|hain|hoga|ho|gaya|gya|"
+        r"ka|ki|ke|ko|se|bhi|aur|ya|mein|mai|andar|kam|sasta|sasti|accha|acha|achha|wala|wali|"
+        r"rupe|rupaye|rupees mein|de do|dedo|h|bta|dikhaao)\b",
+        text,
+    ):
+        return True
+    # Keep short follow-ups like "yes", "cart" and dish names in context.
+    if re.search(
+        r"\b(i|my|show|find|please|want|would|what|where|can|give|suggest|under|within|instead|for|with|the|something|make it)\b",
+        text,
+    ):
+        return False
+    return bool(history and history[-1].get("language") == "hinglish")
+
+
 def respond(s, text, plan=None, usage=None):
     snapshot = deepcopy(s)
     plan = plan or Plan()
     p = s["profile"]
     t = text.lower().strip().rstrip("!.?")
-    hindi = bool(
-        re.search(
-            r"[\u0900-\u097f]|\b(mujhe|chahiye|kuch|karo|dikhao|bina|haan|mera|teekha|meetha|manga|bhai|khana|do plate)\b",
-            t,
-        )
-    )
+    hindi = use_hinglish(t, s.get("history", []))
+    language = "hinglish" if hindi else "english"
     for a, b in {
         "बिरयानी": "biryani",
         "पनीर": "paneer",
@@ -121,12 +140,19 @@ def respond(s, text, plan=None, usage=None):
         return c.TOOLS[name](s, **kw)
 
     def finish(message, kind="reply", **extra):
-        out = dict(message=message, kind=kind, tools=trace, usage=usage or {}, **extra)
+        out = dict(
+            message=message,
+            kind=kind,
+            tools=trace,
+            usage=usage or {},
+            language=language,
+            **extra,
+        )
         s["history"] = (
             s.get("history", [])
             + [
                 dict(role="user", content=text),
-                dict(role="assistant", content=message, tools=trace),
+                dict(role="assistant", content=message, tools=trace, language=language),
             ]
         )[-60:]
         return out
@@ -142,10 +168,22 @@ def respond(s, text, plan=None, usage=None):
     def review():
         a = call("preview_order")
         names = ", ".join(f"{d['quantity']} × {d['name']}" for d in a["items"])
+        if hindi:
+            warning = (
+                " ₹2,000 se zyada hai, isliye do baar confirm karna hoga."
+                if a["extra"]
+                else ""
+            )
+            return finish(
+                f"Cart mein {names} hai. Total ₹{a['total']} hai. "
+                f"{a['address']}, {a['city']} mein delivery lagbhag {a['eta']} minute mein hogi."
+                f"{warning} Order kar doon?",
+                "preview",
+            )
         warning = " Above ₹2,000. I’ll ask twice." if a["extra"] else ""
         return finish(
             f"{names} · ₹{a['total']} · {a['eta']} min. {a['address']}, {a['city']}.{warning} "
-            + ("Order kar doon?" if hindi else "Place this order?"),
+            + "Place this order?",
             "preview",
         )
 
@@ -168,7 +206,10 @@ def respond(s, text, plan=None, usage=None):
             )
             if o.get("requires_second_confirmation"):
                 return finish(
-                    f"₹{o['total']} exceeds ₹2,000. Confirm again to proceed?", "second"
+                    f"Total ₹{o['total']} hai, jo ₹2,000 se zyada hai. Order ke liye dobara confirm karoge?"
+                    if hindi
+                    else f"₹{o['total']} exceeds ₹2,000. Confirm again to proceed?",
+                    "second",
                 )
             return finish(
                 ("Order ho gaya! " if hindi else "Order placed! ")
@@ -180,7 +221,11 @@ def respond(s, text, plan=None, usage=None):
             )
         if t in DECLINE:
             s["preview"] = None
-            return finish("Order paused. Your cart is saved.")
+            return finish(
+                "Theek hai, order rok diya. Cart save hai."
+                if hindi
+                else "Order paused. Your cart is saved."
+            )
         s["preview"] = None
         if re.match(r"^(order|add|get me)\s+\d+\s+[a-z]", t):
             plan = plan.model_copy(update={"action": "recommend"})
@@ -191,7 +236,11 @@ def respond(s, text, plan=None, usage=None):
             or plan.action == "track"
         ):
             if not s["orders"]:
-                return finish("You have no orders yet.")
+                return finish(
+                    "Abhi tak aapne koi order nahi kiya hai."
+                    if hindi
+                    else "You have no orders yet."
+                )
             oid = next(
                 (o["order_id"] for o in s["orders"] if o["order_id"].lower() in t),
                 s["orders"][0]["order_id"],
@@ -202,6 +251,16 @@ def respond(s, text, plan=None, usage=None):
                 else "track_order",
                 order_id=oid,
             )
+            if hindi:
+                stage = {
+                    "PLACED": "Order place ho gaya hai.",
+                    "ACCEPTED": "Restaurant ne order accept kar liya hai.",
+                    "PREPARING": "Khana ban raha hai.",
+                    "OUT_FOR_DELIVERY": "Order raste mein hai.",
+                    "DELIVERED": "Order deliver ho gaya hai.",
+                    "CANCELLED": "Order cancel ho gaya hai.",
+                }
+                return finish(f"{oid} · " + stage[o["status"]])
             return finish(f"{oid} · " + o["status"].replace("_", " ").title())
         if t in ("cart", "view cart", "checkout", "preview order", "show cart") or (
             plan.action == "cart" and not plan.dish
@@ -259,13 +318,19 @@ def respond(s, text, plan=None, usage=None):
                     total = cart["total"] + (n - target["quantity"]) * target["price"]
                     c.require(
                         total <= cap,
-                        f"₹{total} exceeds your ₹{cap} limit. Choose fewer portions?",
+                        f"Total ₹{total} ho raha hai, budget ₹{cap} hai. Quantity kam karein?"
+                        if hindi
+                        else f"₹{total} exceeds your ₹{cap} limit. Choose fewer portions?",
                     )
                     call("add_to_cart", dish_id=target["id"], quantity=n, replace=True)
                     return (
                         review()
                         if s["cart"]
-                        else finish("Removed. Your cart is empty.")
+                        else finish(
+                            "Item hata diya. Ab cart khaali hai."
+                            if hindi
+                            else "Removed. Your cart is empty."
+                        )
                     )
         budget = re.search(
             r"(?:under|below|within|budget|upto|up to|less than|₹|rs\.?)\s*₹?\s*(\d+)|(\d+)\s*(?:ke andar|se kam|rupees|rs\b)",
@@ -317,7 +382,9 @@ def respond(s, text, plan=None, usage=None):
                 continue
             c.require(
                 c.safe(local, c.D[d_id]),
-                "An existing cart item conflicts with these preferences. Remove it first.",
+                "Cart ka ek item in preferences se match nahi karta. Pehle use hata dein."
+                if hindi
+                else "An existing cart item conflicts with these preferences. Remove it first.",
             )
         mild = (
             any(x in t for x in ("mild", "less spicy", "not spicy", "kam teekha"))
@@ -348,7 +415,9 @@ def respond(s, text, plan=None, usage=None):
         restaurant = next((r for r in c.R.values() if r["name"].lower() in t), None)
         if "from " in t and re.search(r"from [a-z ]+ \d+", t) and not restaurant:
             return finish(
-                "I couldn't find that restaurant. Which other restaurant should I try?",
+                "Ye restaurant nahi mila. Kaunsa doosra restaurant dekhein?"
+                if hindi
+                else "I couldn't find that restaurant. Which other restaurant should I try?",
                 "clarify",
             )
         if (
@@ -392,7 +461,10 @@ def respond(s, text, plan=None, usage=None):
             return ask()
         if any(x in t for x in ("pizza", "burger", "momos", "sushi")):
             return finish(
-                "That item isn't on the menu. Try dosa, biryani or noodles.", "refusal"
+                "Ye item menu mein nahi hai. Dosa, biryani ya noodles try karoge?"
+                if hindi
+                else "That item isn't on the menu. Try dosa, biryani or noodles.",
+                "refusal",
             )
         if (
             set(keys) & {"prawn", "crab"}
@@ -401,7 +473,9 @@ def respond(s, text, plan=None, usage=None):
             and "egg" in local["allergens"]
         ):
             return finish(
-                "That dish conflicts with your allergy. Shall I find a different meal?",
+                "Aapki allergy ki wajah se ye dish safe nahi hai. Koi aur dish dekhein?"
+                if hindi
+                else "That dish conflicts with your allergy. Shall I find a different meal?",
                 "refusal",
             )
         rs = call("search_restaurants", query=keys[0] if keys else "", cuisine=cuisine)[
@@ -436,11 +510,15 @@ def respond(s, text, plan=None, usage=None):
                 cost = min(d["price"] for d in options) * n
                 if cost > 2000:
                     return finish(
-                        f"₹{cost} is above ₹2,000 and over budget. Raise your budget in Profile and confirm twice, or reduce quantity?",
+                        f"₹{cost} aapke budget aur ₹2,000 se zyada hai. Profile mein budget badha kar do baar confirm karein, ya quantity kam karein?"
+                        if hindi
+                        else f"₹{cost} is above ₹2,000 and over budget. Raise your budget in Profile and confirm twice, or reduce quantity?",
                         "large",
                     )
                 return finish(
-                    f"The cheapest match costs ₹{cost}. Would you like a lower-priced alternative or fewer portions?",
+                    f"Sabse sasta option ₹{cost} ka hai. Koi aur dish dekhein ya quantity kam karein?"
+                    if hindi
+                    else f"The cheapest match costs ₹{cost}. Would you like a lower-priced alternative or fewer portions?",
                     "refusal",
                 )
             if n > 1 and keys:
@@ -451,7 +529,9 @@ def respond(s, text, plan=None, usage=None):
                 ]
                 if prices and max(prices) > 2000:
                     return finish(
-                        "No local match. That quantity can exceed ₹2,000 and would require two confirmations. Would you like a smaller alternative?",
+                        "Yahan ye option nahi mila. Itni quantity ₹2,000 se upar ja sakti hai, jiske liye do baar confirm karna hoga. Quantity kam karein?"
+                        if hindi
+                        else "No local match. That quantity can exceed ₹2,000 and would require two confirmations. Would you like a smaller alternative?",
                         "large",
                     )
             wanted = " ".join(keys) or ("dessert" if dessert else cuisine or "meal")
@@ -473,6 +553,12 @@ def respond(s, text, plan=None, usage=None):
                 if alternative
                 else "Would you like to change the request?"
             )
+            if hindi:
+                suggestion = (
+                    f"{alternative['name']} ₹{alternative['price']} per plate hai. Ye try karoge?"
+                    if alternative
+                    else "Koi aur dish dekhein?"
+                )
             if alternative and not target:
                 s["offer"] = dict(
                     dish_id=alternative["id"],
@@ -481,7 +567,11 @@ def respond(s, text, plan=None, usage=None):
                     filters=dict(limit=limit, minutes=minutes, profile=local),
                 )
             return finish(
-                f"No matching {wanted} in {p['city']} for your preferences. "
+                (
+                    f"{p['city']} mein aapki pasand ke hisaab se {wanted} nahi mila. "
+                    if hindi
+                    else f"No matching {wanted} in {p['city']} for your preferences. "
+                )
                 + suggestion,
                 "refusal",
             )
@@ -494,4 +584,22 @@ def respond(s, text, plan=None, usage=None):
     except c.Rule as e:
         s.update(snapshot, preview=None)
         s.pop("offer", None)
-        return finish(str(e), "refusal")
+        message = str(e)
+        if hindi:
+            message = {
+                "Your cart is empty.": "Abhi cart khaali hai. Kya add karein?",
+                "Preview expired or invalid. Review your cart again.": "Preview expire ho gaya hai. Cart dobara check karein.",
+                "Cart changed. Review again.": "Cart badal gaya hai. Dobara check karein.",
+                "Explicit second confirmation required.": "Order ke liye dobara confirm karein.",
+                "Order not found.": "Ye order nahi mila.",
+                "Cancellation is only available before preparation.": "Khana banna shuru hone ke baad order cancel nahi ho sakta.",
+                "Restaurant closed or outside your city.": "Restaurant band hai ya aapke shehar se bahar hai.",
+                "Dish conflicts with your diet or allergies.": "Ye dish aapki diet ya allergy ke liye theek nahi hai.",
+                "Dish conflicts with the current meal preferences.": "Ye dish aapki preferences se match nahi karti.",
+                "This exceeds your delivery time limit.": "Delivery mein aapke bataye time se zyada waqt lagega.",
+                "Maximum 100 per item.": "Ek item ki maximum quantity 100 hai.",
+                "Invalid dish or quantity.": "Dish ya quantity dobara check karein.",
+            }.get(message, message)
+            if "exceeds" in message and "budget" in message:
+                message = f"Total {message.split()[0]} budget se zyada hai. Quantity kam karein?"
+        return finish(message, "refusal")

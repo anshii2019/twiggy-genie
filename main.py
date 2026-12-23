@@ -532,7 +532,9 @@ def chat(data: Chat, authorization: str = Header(), stream: bool = False):
         for word in result["message"].split(" "):
             yield json.dumps({"word": word + " "}) + "\n"
             time.sleep(0.028)
-        yield json.dumps({"done": result["kind"]}) + "\n"
+        yield (
+            json.dumps({"done": result["kind"], "language": result["language"]}) + "\n"
+        )
 
     return StreamingResponse(
         chunks(), media_type="application/x-ndjson", headers={"X-Accel-Buffering": "no"}
