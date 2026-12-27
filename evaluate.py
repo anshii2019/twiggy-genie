@@ -1,6 +1,7 @@
 """Exercise the real ASGI API using a separate, disposable database."""
 
 import collections
+import argparse
 import json
 import os
 import statistics
@@ -109,15 +110,22 @@ def run(http, i):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--local",
+        action="store_true",
+        help="Disable provider calls and preserve evaluation.json",
+    )
+    args = parser.parse_args()
+    if args.local:
+        os.environ["GROQ_API_KEY"] = ""
+    output = Path("evaluation-local.json" if args.local else "evaluation.json")
     with TestClient(app) as http:
         rows = []
         retest = {int(x) for x in os.getenv("RETEST_IDS", "").split(",") if x}
         previous = {}
         if retest:
-            previous = {
-                x["id"]: x
-                for x in json.loads(Path("evaluation.json").read_text())["cases"]
-            }
+            previous = {x["id"]: x for x in json.loads(output.read_text())["cases"]}
         for i in c.read("intents"):
             if retest and i["id"] not in retest:
                 rows.append(previous[i["id"]])
@@ -151,7 +159,7 @@ if __name__ == "__main__":
         failed=[x["id"] for x in rows if not x["success"]],
     )
     print(summary)
-    Path("evaluation.json").write_text(
+    output.write_text(
         json.dumps(dict(summary=summary, cases=rows), indent=2), encoding="utf8"
     )
     c.db.dispose()

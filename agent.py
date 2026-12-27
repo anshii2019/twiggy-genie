@@ -113,6 +113,41 @@ def use_hinglish(text, history):
     return bool(history and history[-1].get("language") == "hinglish")
 
 
+EDIT = re.compile(
+    r"\b(swap|replace|remove|delete|make it|instead|less spicy|hatao|hata do|quantity|make .+? (?:two|three|four|\d+))\b"
+)
+SPLIT_SWAP = re.compile(r"\b(?:with|for|to)\b")
+NUMBERS = {"one": 1, "two": 2, "three": 3, "four": 4, "do": 2, "teen": 3, "ek": 1}
+
+
+def source_and_replacement(text):
+    if "instead of" in text:
+        replacement, source = text.split("instead of", 1)
+        return source, replacement
+    parts = SPLIT_SWAP.split(text, 1)
+    if len(parts) == 2 and re.search(r"\b(swap|replace)\b", text):
+        return parts
+    if "instead" in text:
+        return "", text
+    return text, ""
+
+
+def item_words(text):
+    return {word.removesuffix("s") for word in re.findall("[a-z]+", text.lower())}
+
+
+def match_items(source, items):
+    # Only a genuinely unnamed edit can default to the sole cart line.
+    filler = (
+        "remove delete swap replace make set change quantity of to from my cart "
+        "the a an please it this that item dish one two three four do teen ek "
+        "portion plate serving less spicy something instead mild kam teekha "
+        "mera meri mere se ko hata hatao kar karo krdo kardo isko iski usko"
+    ).split()
+    words = item_words(source) - item_words(" ".join(filler))
+    return [d for d in items if words <= item_words(d["name"])]
+
+
 def respond(s, text, plan=None, usage=None):
     snapshot = deepcopy(s)
     plan = plan or Plan()
@@ -188,6 +223,35 @@ def respond(s, text, plan=None, usage=None):
         )
 
     try:
+        pending = s.pop("pending_edit", None)
+        selected = None
+        if pending and pending["cart"] == s["cart"] and t not in APPROVE | DECLINE:
+            ids = pending["ids"]
+            if t.isdecimal() and len(t) <= 4 and 1 <= int(t) <= len(ids):
+                selected = ids[int(t) - 1]
+            elif item_words(t) and not EDIT.search(t):
+                matches = [
+                    k for k in ids if item_words(t) <= item_words(c.D[k]["name"])
+                ]
+                if len(matches) == 1:
+                    selected = matches[0]
+            if not selected and (
+                t.isdecimal()
+                or (
+                    not EDIT.search(t)
+                    and any(item_words(t) <= item_words(c.D[k]["name"]) for k in ids)
+                )
+            ):
+                s["pending_edit"] = pending
+                return finish(
+                    "List se ek number batao?"
+                    if hindi
+                    else "Which number from the list?",
+                    "clarify",
+                )
+            if selected:
+                t = pending["request"]
+                plan = Plan.model_validate(pending["plan"])
         offer = s.pop("offer", None)
         if t in APPROVE:
             a = s.get("preview")
@@ -227,6 +291,8 @@ def respond(s, text, plan=None, usage=None):
                 else "Order paused. Your cart is saved."
             )
         s["preview"] = None
+        if EDIT.search(t) and s["cart"] and plan.action in ("clarify", "cart", "track"):
+            plan = plan.model_copy(update={"action": "recommend"})
         if re.match(r"^(order|add|get me)\s+\d+\s+[a-z]", t):
             plan = plan.model_copy(update={"action": "recommend"})
         if plan.action == "clarify":
@@ -289,29 +355,88 @@ def respond(s, text, plan=None, usage=None):
             if q
             else plan.quantity
         )
-        edit = re.search(
-            r"\b(swap|replace|remove|delete|make it|instead|less spicy|hatao)\b", t
+        edit = EDIT.search(t)
+        remove = bool(re.search(r"\b(remove|delete|hatao|hata do)\b", t))
+        swap = (
+            not remove
+            and (
+                plan.action == "swap"
+                or any(k in t for k in ("swap", "replace", "instead", "less spicy"))
+            )
+            and not ("make it" in t and q)
         )
-        swap = plan.action == "swap" or any(
-            k in t for k in ("swap", "replace", "instead", "less spicy")
-        )
+        source, replacement = source_and_replacement(t) if swap else (t, "")
         target = None
         if edit or plan.action in ("swap", "quantity"):
             cart = call("view_cart")
             if not cart["items"] and "less spicy" not in t:
                 return ask()
             if cart["items"]:
-                target = next(
-                    (
-                        d
-                        for d in cart["items"]
-                        if any(w in t for w in d["name"].lower().split() if len(w) > 3)
-                    ),
-                    cart["items"][-1],
+                items = cart["items"]
+                matches = (
+                    [d for d in items if d["id"] == selected]
+                    if selected
+                    else match_items(source, items)
                 )
+                if not matches:
+                    return finish(
+                        "Ye item cart mein nahi mila. Kaunsi dish badalni hai?"
+                        if hindi
+                        else "I couldn't find that item in your cart. Which dish did you mean?",
+                        "clarify",
+                    )
+                if len(matches) > 1:
+                    ids = [d["id"] for d in matches]
+                    s["pending_edit"] = dict(
+                        ids=ids,
+                        cart=s["cart"].copy(),
+                        request=t,
+                        plan=plan.model_dump(),
+                    )
+                    choices = " · ".join(
+                        f"{i}. {d['name']} ({d['restaurant']})"
+                        for i, d in enumerate(matches, 1)
+                    )
+                    return finish(
+                        (
+                            "Kaunsi dish? Naam ya number batao. "
+                            if hindi
+                            else "Which dish? Reply with its name or number. "
+                        )
+                        + choices,
+                        "clarify",
+                    )
+                target = matches[0]
+                if swap:
+                    amount = re.match(
+                        r"\s*(\d{1,3}|one|two|three|four|teen|ek|do)\b", replacement
+                    )
+                    n = (
+                        (int(amount[1]) if amount[1].isdigit() else NUMBERS[amount[1]])
+                        if amount
+                        else target["quantity"]
+                    )
+                    if not replacement.strip() and not re.search(
+                        r"\b(mild|less spicy|kam teekha)\b", t
+                    ):
+                        return finish(
+                            "Iski jagah kya chahiye?"
+                            if hindi
+                            else "What should I replace it with?",
+                            "clarify",
+                        )
                 if not swap:
-                    if any(x in t for x in ("remove", "delete", "hatao")):
+                    amount = re.search(
+                        r"\b(\d{1,3}|one|two|three|four|teen|ek|do)\b", t
+                    )
+                    if remove:
                         n = 0
+                    elif amount:
+                        n = (
+                            int(amount[1])
+                            if amount[1].isdigit()
+                            else NUMBERS[amount[1]]
+                        )
                     elif not q and plan.action != "quantity":
                         return ask()
                     cap = s.get("filters", {}).get("limit", p["budget"])
@@ -393,22 +518,22 @@ def respond(s, text, plan=None, usage=None):
         hot = not mild and (
             any(x in t for x in ("spicy", "teekha", "tikha")) or plan.spice == "hot"
         )
-        phrase = re.split(r"\b(?:with|for|instead of)\b", t)[-1] if swap else t
+        phrase = replacement if target and swap else t
         words = "paneer chicken biryani prawn curry dosa idli thali rice salad noodles manchurian kathi brownie jamun paratha mutton crab fish chaat chole pav chikki khichdi upma makhani rasmalai puri sambar vada bhaji rogan quinoa dabeli sprouts custard".split()
         keys = [w for w in words if re.search(r"\b" + w + "s?\\b", phrase)]
-        if "egg fried" in t:
+        if "egg fried" in phrase:
             keys = ["egg", "fried", "rice"]
-        if "egg biryani" in t:
+        if "egg biryani" in phrase:
             keys = ["egg", "biryani"]
         dessert = (
-            any(k in t for k in ("dessert", "sweet", "meetha", "mithai"))
+            any(k in phrase for k in ("dessert", "sweet", "meetha", "mithai"))
             or plan.dish == "dessert"
         )
         cuisine = next(
             (
                 r["cuisine"]
                 for r in c.R.values()
-                if r["cuisine"].lower() in t and r["cuisine"] != "Biryani"
+                if r["cuisine"].lower() in phrase and r["cuisine"] != "Biryani"
             ),
             "",
         )
@@ -535,7 +660,14 @@ def respond(s, text, plan=None, usage=None):
                         "large",
                     )
             wanted = " ".join(keys) or ("dessert" if dessert else cuisine or "meal")
-            alternative = next(
+            if target:
+                return finish(
+                    "Sahi replacement nahi mila. Cart wahi hai. Koi aur dish try karein?"
+                    if hindi
+                    else "No suitable replacement found. Your cart is unchanged. Try another dish?",
+                    "refusal",
+                )
+            alternative = max(
                 (
                     d
                     for d in c.D.values()
@@ -543,10 +675,21 @@ def respond(s, text, plan=None, usage=None):
                     and c.R[d["restaurant_id"]]["is_open"]
                     and c.safe(p, d)
                     and c.safe(local, d)
+                    and (not mild or d["spice_level"] <= 2)
+                    and (not hot or d["spice_level"] >= 4)
+                    and (
+                        not dessert
+                        or re.search("Jamun|Brownie|Custard|Chikki|Rasmalai", d["name"])
+                    )
                     and d["price"] * n <= remaining
                     and (not minutes or c.eta(p, d) <= minutes)
                 ),
-                None,
+                key=lambda x: (
+                    len(set(keys) & item_words(x["name"])),
+                    x["rating"],
+                    -x["price"],
+                ),
+                default=None,
             )
             suggestion = (
                 f"Would you consider {alternative['name']} at ₹{alternative['price']} each instead?"
@@ -583,6 +726,7 @@ def respond(s, text, plan=None, usage=None):
         return review()
     except c.Rule as e:
         s.update(snapshot, preview=None)
+        s.pop("pending_edit", None)
         s.pop("offer", None)
         message = str(e)
         if hindi:

@@ -142,12 +142,83 @@ def test_conversation(http):
     assert agent.respond(s, "mujhe paneer chahiye")["kind"] == "preview"
     agent.respond(s, "make it two")
     assert list(s["cart"].values()) == [2]
-    agent.respond(s, "swap paneer for something less spicy")
+    assert (
+        agent.respond(s, "swap the paneer for something less spicy")["kind"]
+        == "preview"
+    )
+    assert list(s["cart"].values()) == [2]
     assert all(c.D[k]["spice_level"] <= 2 for k in s["cart"])
     assert agent.respond(s, "yes")["kind"] == "placed"
     assert agent.respond(s, "my usual")["kind"] == "preview"
     assert agent.respond(s, "no")["kind"] == "reply"
     assert not s["preview"]
+
+
+@pytest.mark.parametrize(
+    "request_text",
+    [
+        "remove paneer",
+        "remove biryani",
+        "paneer hatao",
+        "swap paneer for dosa",
+        "remove chicken dosa",
+    ],
+)
+def test_missing_item_keeps_cart(http, request_text):
+    s = dict(profile=c.Profile(budget=3000).model_dump(), cart={}, orders=[])
+    agent.respond(s, "dosa")
+    before = s["cart"].copy()
+    assert (
+        agent.respond(s, request_text, agent.Plan(action="swap"))["kind"] == "clarify"
+    )
+    assert s["cart"] == before and not s["preview"] and not s["orders"]
+
+
+@pytest.mark.parametrize("reply", ["1", "dosa", "Masala Dosa (Large)"])
+def test_resolve_quantity(http, reply):
+    s = dict(profile=c.Profile(budget=3000).model_dump(), cart={}, orders=[])
+    for dish in ("dosa", "idli"):
+        agent.respond(s, dish)
+    assert len(s["cart"]) == 2
+    before = s["cart"].copy()
+    answer = agent.respond(s, "make it two", agent.Plan(action="clarify"))
+    assert (
+        answer["kind"] == "clarify"
+        and "Dosa" in answer["message"]
+        and "Idli" in answer["message"]
+    )
+    assert s["cart"] == before and not s["preview"]
+    assert agent.respond(s, "9")["kind"] == "clarify"
+    assert agent.respond(s, reply, agent.Plan(action="recommend"))["kind"] == "preview"
+    assert list(s["cart"].values()) == [2, 1] and not s["orders"]
+
+
+def test_stale_edit_and_named_removal(http):
+    s = dict(profile=c.Profile(budget=3000).model_dump(), cart={}, orders=[])
+    for dish in ("dosa", "idli"):
+        agent.respond(s, dish)
+    assert agent.respond(s, "remove it")["kind"] == "clarify"
+    c.add_to_cart(s, next(iter(s["cart"])))
+    assert "pending_edit" not in s
+    agent.respond(s, "remove dosa", agent.Plan(action="cart"))
+    assert len(s["cart"]) == 1 and "Idli" in c.view_cart(s)["items"][0]["name"]
+
+
+def test_swap_quantity_and_budget(http):
+    s = dict(profile=c.Profile(budget=3000).model_dump(), cart={}, orders=[])
+    agent.respond(s, "order 2 dosa")
+    assert (
+        agent.respond(
+            s, "replace dosa with idli", agent.Plan(action="swap", quantity=1)
+        )["kind"]
+        == "preview"
+    )
+    assert list(s["cart"].values()) == [2]
+    before = s["cart"].copy()
+    agent.respond(s, "replace idli with 90 dosa")
+    assert s["cart"] == before and not s["preview"]
+    assert agent.respond(s, "replace idli with 3 dosa")["kind"] == "preview"
+    assert list(s["cart"].values()) == [3]
 
 
 def test_hinglish_replies(http):

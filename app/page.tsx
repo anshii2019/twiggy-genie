@@ -153,16 +153,31 @@ export default function Home() {
     body?: unknown,
     method = body ? "POST" : "GET",
   ) {
-    const r = await fetch("/api/" + path, {
-      method,
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: "Bearer " + key.current,
-      },
-      body: body ? JSON.stringify(body) : undefined,
-    });
+    const request = () =>
+      fetch("/api/" + path, {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + key.current,
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+    let r = await request();
+    // Recover read-only requests after a free instance wakes. Never replay checkout.
+    if (method === "GET") {
+      for (const delay of [1500, 3000, 6000]) {
+        if (![502, 503, 504].includes(r.status)) break;
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        r = await request();
+      }
+    }
     if (!r.ok) {
-      const e = await r.json();
+      const e = await r
+        .json()
+        .catch(() => ({
+          detail:
+            "Service temporarily unavailable. Please retry after a moment.",
+        }));
       if (r.status === 401) {
         localStorage.removeItem("twiggy");
         localStorage.removeItem("signed");

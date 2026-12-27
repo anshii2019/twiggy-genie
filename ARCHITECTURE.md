@@ -24,6 +24,8 @@ flowchart TD
 
 ## Decisions
 
+Cart edits resolve the source dish separately from its proposed replacement. A missing named dish leaves the cart untouched. An ambiguous edit stores the original request, parsed plan, candidate IDs and a cart snapshot until the next reply. A name or number selects the line. Direct cart edits, profile changes, preview and reset invalidate the pending choice. Replacements inherit the original quantity unless an explicit replacement count is supplied. The original cart is restored if validation fails.
+
 One service hosts the exported Next.js app, commerce endpoints and MCP transport. This gives the browser one origin and keeps server keys out of JavaScript. The web agent calls the same Python functions as the MCP wrappers in-process, which avoids an HTTP round trip per tool and allows atomic edits. The external SDK test covers the transport separately.
 
 The optional LLM translates language into a validated meal plan. It cannot directly authorize an order. English and common Hinglish patterns work without external calls. Vague input produces a question. A missing item can produce a suggested alternative. Accepting that alternative creates a preview. Subsequent explicit approval can place it. Messages stream as NDJSON after planning, with a trace of shared tool calls. This is response streaming, not incremental model inference.

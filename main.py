@@ -418,6 +418,7 @@ def logout(authorization: str = Header()):
 def profile(data: c.Profile, authorization: str = Header()):
     with c.transaction(bearer(authorization)) as s:
         s.pop("offer", None)
+        s.pop("pending_edit", None)
         s.update(profile=data.model_dump(), preview=None, filters={})
         c.validate(s)
     return data
@@ -463,6 +464,7 @@ def group(authorization: str = Header(), stop: bool = False):
 def reset(authorization: str = Header()):
     with c.transaction(bearer(authorization)) as s:
         s.pop("offer", None)
+        s.pop("pending_edit", None)
         s.update(history=[], preview=None, filters={}, cart={}, share=None)
         return {"ok": True}
 

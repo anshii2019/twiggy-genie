@@ -313,6 +313,7 @@ def add_to_cart(s, dish_id, quantity=1, replace=False):
         s["cart"] = old
         raise
     s["preview"] = None
+    s.pop("pending_edit", None)
     s.pop("offer", None)
     if not s["cart"]:
         s["filters"] = {}
@@ -320,6 +321,7 @@ def add_to_cart(s, dish_id, quantity=1, replace=False):
 
 
 def preview_order(s):
+    s.pop("pending_edit", None)
     s.pop("offer", None)
     cart = validate(s)
     require(cart["items"], "Your cart is empty.")
